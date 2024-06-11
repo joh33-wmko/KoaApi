@@ -9,6 +9,12 @@ from socket import gethostname
 import yaml
 from pathlib import *
 
+# ava's imports
+import instrument, inst_deimos, inst_kcwi
+from inst_deimos import DEIMOS
+from inst_kcwi import KCWI
+
+
 app = Flask(__name__)
 
 def do_api_call(classCall):
@@ -88,107 +94,130 @@ class Koa:
 
         return do_get_num_lev0_files(utdate, instrument, self.rti1Db, self.rti2Db)
 
+    
+    def get_num_lev1_files(self):
+        """
+        Returns the number of lev1 files archived.
 
-    def get_helloname(self):
-        
-        name = request.args.get("name", None)
+        Input utdate (yyyy-mm-dd) and instrument (HIRES), both optional
 
-        if name == None:
-            name = "Ava"
-            age = request.args.get('age', None)
-            if age == None:
-                age = 24
+        :param request.args: Input request arguments.
+        :type request.args: Dictionary
+        :return: List of dictionaries with status for all active instrument.
+        :rtype: list
+        """
 
-        return f'Hello {name} I am {age} years old!'
+        # telescope number
+        telNr = 0
 
+        # request date, if None -> set to current date
+        utdate     = request.args.get("utdate", None)
+        if utdate == None:
+            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+
+        # request instrument, can be None
+        instrument = request.args.get("instrument", "").upper()
+
+        # find specific telescope number from instrument if given
+        if instrument != "" and instrument in self.config["telnr"].keys():
+            telNr = self.config["telnr"][instrument]
+
+        return do_get_num_lev1_files(utdate, instrument, self.rti1Db, self.rti2Db)
+
+
+    def get_num_lev2_files(self):
+        """
+        Returns the number of lev2 files archived.
+
+        Input utdate (yyyy-mm-dd) and instrument (HIRES), both optional
+
+        :param request.args: Input request arguments.
+        :type request.args: Dictionary
+        :return: List of dictionaries with status for all active instrument.
+        :rtype: list
+        """
+
+        # telescope number
+        telNr = 0
+
+        # request date, if None -> set to current date
+        utdate     = request.args.get("utdate", None)
+        if utdate == None:
+            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+
+        # request instrument, can be None
+        instrument = request.args.get("instrument", "").upper()
+
+        # find specific telescope number from instrument if given
+        if instrument != "" and instrument in self.config["telnr"].keys():
+            telNr = self.config["telnr"][instrument]
+
+        return do_get_num_lev2_files(utdate, instrument, self.rti1Db, self.rti2Db)
 
 
     def get_num_keyword_files(self):
+        """
+        Returns the number of file names with a matching keyword in them
 
-         # request for instrument 
-         instrument = request.args.get('instrument',None)
-         if instrument == None:
-             instrument = 'KCWI-red'
+        :return: dictionary of data from that instrument search
+        :rtype: dict
+        """
 
-         # request keyword to search
-         keyword    = request.args.get('keyword', None)
-         if keyword == None:
-             keyword = 'icube'
+        # request for instrument, can be None
+        instrument = request.args.get("instrument", "").upper()
+        if instrument != "" and instrument in self.config["telnr"].keys():
+            telNr = self.config["telnr"][instrument]
 
-         # request date
-         utdate     = request.args.get("utdate", None)
-         # if utdate == None:
-             # utdate = dt.datetime.utcnow().strftime("%Y%m%d")
-         
-         # request level of data
-         level      = request.args.get("level", None)
-         if '1' in level:
-             level = "lev1"
-         elif '2' in level:
-             level = "lev2"
-         elif '0' in level:
-             level = 'lev0'
-         
-         # request letter?
-         letter   = request.args.get('letter', None)
+        # request arguments, all can be None
+        utdate     = request.args.get("utdate", None)        
+        keyword    = request.args.get('keyword', None)
+        level      = request.args.get("level", None)
+        color      = request.args.get("color", "").upper()
+        letter     = request.args.get("letter", "").upper()
 
-         # request QA/Master/Science?
-         # qualifier  = request.args.get('qualifier', None)
-         
-         # standard values
-         message    = 'no issues...'
-         num_keyword_files = 0
+        # change date into directory format (no dashes)
+        if utdate is not None:
+            utdate = utdate.replace('-','')
 
-         base_directory = Path('/k2drpdata')
-        
-         # KCWI
-         if ('KCWI' in instrument or 'kcwi' in instrument):
-             directory = base_directory / 'KCWI_DRP'
+        # creating instrument object
+        if 'KCWI' in instrument:
+            inst_instance = KCWI()
+            letter = None
+            if color != "":
+                instrument = f"KCWI-{color}"
+        elif 'DEIMOS' in instrument:
+            inst_instance = DEIMOS()
+            level = 2
+            color = None
+        # other instruments here
+        else:
+            pass
 
-             if (utdate == None):
-                 level = None
-                 message = 'searched all areas...'
-                 num_keyword_files = search_all_num(directory, keyword)
-             elif (not (directory / utdate).exists()):
-                 message = 'KCWI not used that night'
-                 level = None
-             elif (level == None):
-                 num_keyword_files = search_all_num((directory / utdate), keyword)
-             elif(('blue' in instrument or 'BLUE' in instrument) and (directory / utdate / level / 'blue').exists()):
-                 num_keyword_files = search_all_num((directory / utdate / level / 'blue'), keyword)
-             elif(('red' in instrument or 'RED' in instrument) and (directory / utdate / level / 'red'). exists()):
-                 num_keyword_files = search_all_num((directory / utdate / level / 'red'), keyword)
-             elif((not(directory / utdate / level / 'blue').exists()) and ('red' in instrument or 'RED' in instrument)):
-                 message = 'only blue used that night'
-                 level = None
-             elif((not(directory / utdate / level / 'blue').exists()) and ('blue' in instrument or 'BLUE' in instrument)):
-                 num_keyword_files = search_all_num((directory / utdate / level), keyword)
-             else:
-                 return 'DIRECTORY ERROR'
-
-         # DEIMOS
-         if ('DEIMOS' in instrument or 'demios' in instrument):
-             directory = base_directory / 'DEIMOS_DRP'
-             level == None
-
-             if (utdate == None):
-                 message = 'searched all areas...'
-                 num_keyword_files = search_all_num(directory, keyword)
-             elif (not (directory / utdate).exists()):
-                 message = 'DEIMOS not used that night'
-             elif (letter == None):
-                 num_keyword_files = search_all_num((directory / utdate / 'pypeit_files'), keyword)
-             elif (letter is not None
-
-
-         return jsonify({
-             'instrument': instrument,
-             "keyword": keyword,
-             "message": message,
-             "utdate": utdate,
-             "num_keyword_files": num_keyword_files,
-             "level": level
-    })
+        # if no keyword, cannot call function
+        if keyword == None:
+            message = "NO KEYWORD GIVEN"
+            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
+        elif instrument == "":
+            message = "NO INSTRUMENT GIVEN"
+            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
+        # if given date and is not used -> don't search
+        elif (utdate is not None and not(check_if_inst_used(inst_instance.directory, utdate))):
+            message = f"{instrument} NOT USED THAT NIGHT"
+            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
+        else:
+            # call function from koa_functions           
+            num_keyword_files, message = inst_instance.get_keyword_number(keyword, utdate, level, color, letter)
+    
+        return ({
+            "number of keyword files" : num_keyword_files,
+            "instrument"              : instrument,
+            "utdate"                  : utdate,
+            "keyword"                 : keyword,
+            "level"                   : level,
+            "color"                   : color,
+            "letter"                  : letter,
+            "message"                 : message
+        })
 
       
 
@@ -206,21 +235,22 @@ def home():
 
     return {"status":"ERROR", "message":"something about usage"}
 
+# routes to get number of level files
 @app.route("/koa/getNumLev0Files", methods=["GET"])
 def get_num_lev0_files():
     return jsonify(do_api_call("get_num_lev0_files"))
 
-@app.route("/koa/helloworld", methods=["GET"])
-def get_helloworld():
-    return "hello world"
+@app.route("/koa/getNumLev1Files", methods=["GET"])
+def get_num_lev1_files():
+    return jsonify(do_api_call("get_num_lev1_files"))
 
-@app.route("/koa/helloname", methods=["GET"])
-def get_helloname():
-    return do_api_call("get_helloname")
+@app.route("/koa/getNumLev2Files", methods=["GET"])
+def get_num_lev2_files():
+    return jsonify(do_api_call("get_num_lev2_files"))
 
 @app.route("/koa/getNumKeywordFiles", methods=["GET"])
-def get_num_icube_files():
-    return (do_api_call("get_num_keyword_files"))
+def get_num_keyword_files():
+    return jsonify(do_api_call("get_num_keyword_files"))
 
 #---------------------------------------
 
@@ -234,7 +264,7 @@ if __name__ == "__main__":
         config = False
     with open("config.live.ini") as f: config = yaml.safe_load(f)
     if api not in config.keys():
-        prinT("API definition not in the configuration file")
+        print("API definition not in the configuration file")
         config = False
     if not config:
         exit()

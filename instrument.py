@@ -13,4 +13,19 @@ class Inst:
         self.level = None
 
     def get_keyword_number(self, keyword, utdate, level, color, letter):
+        """ 
+        Returns the number of files with a matching keyword.
+
+        :param keyword: keyword to be searched in file names
+        :type keyword: str
+        :param utdate: date to be searched, optional
+        :type utdate: str
+        :param level: level to be searched, optional
+        :type level: str
+        :param color: color to be searched (for KCWI), optional
+        :type color: str
+        :param letter: letter to be searched (for DEIMOS), optional
+        :type letter: str
+        :raises NotImplementedError: if called by parent instrument class (not specific instrument)
+        """
         raise NotImplementedError()

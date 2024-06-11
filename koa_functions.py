@@ -1,6 +1,5 @@
 import datetime as dt
 
-# note: do_get_num_lev0/1/2 don't have functionality for if instrument not used on that date...
 
 def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     """
@@ -43,6 +42,7 @@ def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     output["num_lev0_files"] = num
 
     return output
+
 
 def do_get_num_lev1_files(utdate, instrument, rti1Db, rti2Db):
     """
@@ -214,9 +214,8 @@ def check_if_inst_used(directory, utdate):
     :rtype: boolean
     """
 
-    if (not(directory / utdate).exists()):
-        not_used = True
+    if (directory / utdate).exists():
+        used = True
     else:
-        not_used = False
-
-    return not_used
+        used = False
+    return used
