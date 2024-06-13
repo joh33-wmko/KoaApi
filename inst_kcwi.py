@@ -6,6 +6,11 @@ child of Instr class
 from pathlib import Path
 from instrument import Inst
 from koa_functions import *
+import astropy
+from astropy.io import fits
+import os
+
+
 
 class KCWI(Inst):
 
@@ -15,6 +20,7 @@ class KCWI(Inst):
         super().__init__(name, telnum)
 
         self.directory = Path('/k2drpdata/KCWI_DRP')
+        self.k2koadirectory = Path('/k2koadata/KCWI')
 
     def get_keyword_number(self, keyword, utdate, level, color, letter):
         """
@@ -82,3 +88,39 @@ class KCWI(Inst):
             return 'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LEVEL / COLOR'
 
         return num_keyword_files, message
+
+    def get_imagetype(self, utdate):
+
+        # put date in directory format
+        if utdate is not None:
+            utdate = utdate.replace('-','')
+        
+        # dict to store KOAIDS and corresponding .fits image type
+        types = {}
+
+        # directory where .fits files are located
+        directory = self.k2koadirectory / utdate / 'lev0'
+
+        # if the directory exists -> make a list of all the fits file names
+        if (directory.exists()):
+            fits_files = []
+            for dirpath, dirnames,filenames in os.walk(directory):
+                for file in filenames:
+                    # if the file descriptor matches fits
+                    if file.endswith('.fits.gz') or file.endswith('.fits'):
+                        fits_files.append(file)
+            
+            # open each file -> grab koaid and image type and put into dict
+            for file in fits_files:
+                with fits.open(directory / file) as f:
+                    # if KCWI blue -> field name is 'IMTYPE'
+                    if 'KB' in f[0].header['KOAID']:
+                        types[file] = f[0].header['IMTYPE']
+                    # if red -> field name is 'KOAIMTYPE'
+                    else:
+                        types[file] = f[0].header['KOAIMTYP']
+
+        return types
+
+
+

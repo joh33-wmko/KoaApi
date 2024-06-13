@@ -55,7 +55,6 @@ class DEIMOS(Inst):
             message = 'NO PYPEIT FILES EXIST'
         # not given letter -> search all in current directory
         elif (letter == ""):
-            print('-------------here')
             num_keyword_files = search_all_num((self.directory / utdate / 'pypeit_files'), keyword)
         elif (letter != ""):
         # if given letter -> search specific letter directory ONLY

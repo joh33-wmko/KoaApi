@@ -15,6 +15,7 @@ from inst_deimos import DEIMOS
 from inst_kcwi import KCWI
 
 
+
 app = Flask(__name__)
 
 def do_api_call(classCall):
@@ -147,7 +148,6 @@ class Koa:
 
         # request instrument, can be None
         instrument = request.args.get("instrument", "").upper()
-
         # find specific telescope number from instrument if given
         if instrument != "" and instrument in self.config["telnr"].keys():
             telNr = self.config["telnr"][instrument]
@@ -219,8 +219,28 @@ class Koa:
             "message"                 : message
         })
 
-      
+    def get_imtype(self):
+        """
+        Gets all image types of .fits .fits.gz files for a certain day for KCWI
 
+        :return: dictionary {koaid: image type}
+        :rtype: dict
+        """
+
+        # request date, if None -> set to current date
+        utdate     = request.args.get("utdate", None)
+        if utdate == None:
+            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+
+        # creating KCWI object
+        inst_instance = KCWI()
+
+        # calling KCWI object function
+        types = inst_instance.get_imagetype(utdate)
+
+        return types
+
+        
 #---------------------------------------
 
 #---------------------------------------
@@ -251,6 +271,10 @@ def get_num_lev2_files():
 @app.route("/koa/getNumKeywordFiles", methods=["GET"])
 def get_num_keyword_files():
     return jsonify(do_api_call("get_num_keyword_files"))
+
+@app.route("/koa/getImType", methods=["GET"])
+def get_imtype():
+    return jsonify(do_api_call("get_imtype"))
 
 #---------------------------------------
 
