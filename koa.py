@@ -174,10 +174,6 @@ class Koa:
         color      = request.args.get("color", "").upper()
         letter     = request.args.get("letter", "").upper()
 
-        # change date into directory format (no dashes)
-        if utdate is not None:
-            utdate = utdate.replace('-','')
-
         # creating instrument object
         if 'KCWI' in instrument:
             inst_instance = KCWI()

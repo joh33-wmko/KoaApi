@@ -43,6 +43,10 @@ class DEIMOS(Inst):
         num_keyword_files = 0
         message = 'no issues'
 
+        # change date into directory format (no dashes)
+        if utdate is not None:
+            utdate = utdate.replace('-','')
+
         # if given date and is not used -> don't search
         if (utdate is not None and not((self.k2drpdirectory / utdate).exists())):
             message = f"{instrument} NOT USED THAT NIGHT"

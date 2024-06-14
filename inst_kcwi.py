@@ -42,6 +42,7 @@ class KCWI(Inst):
         """
 
         # for KCWI... letter is not used 
+        print('color', color)
 
         # standard values
         num_keyword_files = 0
@@ -55,6 +56,10 @@ class KCWI(Inst):
                 level = "lev2"
             elif '0' in level:
                 level = 'lev0'
+
+        # change date into directory format (no dashes)
+        if utdate is not None:
+            utdate = utdate.replace('-','')
 
         # if given date and is not used -> don't search
         if (utdate is not None and not((self.k2drpdirectory / utdate).exists())):
@@ -145,18 +150,24 @@ class KCWI(Inst):
         :rtype: dict
         """
 
+        # if no keyword -> cannot call function
         if keyword == None:
             return {"message": "NO KEYWORD GIVEN"}
 
-        k2drp_info = self.do_get_keyword_number_k2drp(self.name, keyword, utdate, level, color=None,letter=None)
+        # get the number of keywords for drpdata and koadata for same parameters
+        k2drp_info = self.do_get_keyword_number_k2drp(self.name, keyword, utdate, level, color="",letter="")
         k2koa_info = self.do_get_keyword_number_k2koa(keyword, utdate, level)
 
+        # extract the number of keyword files from the returned dict
         k2drp_num = k2drp_info['number of keyword files']
         k2koa_num = k2koa_info['number of keyword files']
 
+        # extract the message 
+        # to further explain why the difference exists
         k2drp_message = k2drp_info['message']
         k2koa_message = k2koa_info['message']
 
+        # subtract and || to find the difference between the two
         difference = abs(k2drp_num - k2koa_num)
 
         return ({
@@ -196,9 +207,13 @@ class KCWI(Inst):
             elif '2' in level:
                 level = "lev2"
 
+        # change date into directory format (no dashes)
+        if utdate is not None:
+            utdate = utdate.replace('-','')
+
         # if given date and is not used -> don't search
         if (utdate is not None and not((self.k2koadirectory / utdate).exists())):
-            message = f"KCWI NOT USED THAT NIGHT"
+            message = f"NO KOA DATA FOR THAT NIGHT FOR KCWI"
         # if no given level of data -> search all levels of data
         elif (level == None):
             num_keyword_files = search_all_num((self.k2koadirectory / utdate), keyword)
