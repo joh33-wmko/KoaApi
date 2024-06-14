@@ -15,11 +15,11 @@ class DEIMOS(Inst):
         telnum = '2'
         super().__init__(name, telnum)
 
-        self.directory = Path('/k2drpdata/DEIMOS_DRP')
+        self.k2drpdirectory = Path('/k2drpdata/DEIMOS_DRP')
         self.level = 'lev2'
 
 
-    def get_keyword_number(self, keyword, utdate, level, color, letter):
+    def do_get_keyword_number_k2drp(self, instrument, keyword, utdate, level, color, letter):
         """
         Returns the number of files with a matching keyword.
 
@@ -33,8 +33,8 @@ class DEIMOS(Inst):
         :type color: str
         :param letter: letter to be searched (for DEIMOS), optional
         :type letter: str
-        :return: integer of amount of matching file names and string message
-        :rtype: int, str
+        :return: dictionary of all searched values
+        :rtype: dict
         """
 
         # for DEIMOS... level and color not used 
@@ -43,25 +43,33 @@ class DEIMOS(Inst):
         num_keyword_files = 0
         message = 'no issues'
 
-        # if not date -> search EVERYWHERE
-        if (utdate == None):
-            message = 'searched all areas...'
-            num_keyword_files = search_all_num(self.directory, keyword)
-        # if no pypeit_files -> can't search 
-        elif (not(self.directory / utdate / 'pypeit_files').exists()):
+        # if given date and is not used -> don't search
+        if (utdate is not None and not((self.k2drpdirectory / utdate).exists())):
+            message = f"{instrument} NOT USED THAT NIGHT"
+        elif (not(self.k2drpdirectory / utdate / 'pypeit_files').exists()):
             message = 'DRP PIPELINE WAS NOT WORKING'
         # if nothing in pypesit_files directory -> nothing to search
-        elif (len(os.listdir(self.directory / utdate / 'pypeit_files')) == 0):
+        elif (len(os.listdir(self.k2drpdirectory / utdate / 'pypeit_files')) == 0):
             message = 'NO PYPEIT FILES EXIST'
         # not given letter -> search all in current directory
         elif (letter == ""):
-            num_keyword_files = search_all_num((self.directory / utdate / 'pypeit_files'), keyword)
+            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / 'pypeit_files'), keyword)
         elif (letter != ""):
         # if given letter -> search specific letter directory ONLY
             path_string = f'keck_deimos_{letter.upper()}'
-            num_keyword_files = search_all_num((self.directory / utdate / 'pypeit_files' / path_string), keyword)
+            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / 'pypeit_files' / path_string), keyword)
         # catch-all error
         else:
             return 'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LETTER'
 
-        return num_keyword_files, message
+        return ({
+            "number of keyword files" : num_keyword_files,
+            "instrument"              : instrument,
+            "utdate"                  : utdate,
+            "keyword"                 : keyword,
+            "level"                   : level,
+            "color"                   : color,
+            "letter"                  : letter,
+            "message"                 : message
+        })
+

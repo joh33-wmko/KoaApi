@@ -71,6 +71,7 @@ class Koa:
         self.rti1Db.close()
         self.rti2Db.close()
 
+
     def get_num_lev0_files(self):
         """
         Returns the number of lev0 files archived.
@@ -155,18 +156,16 @@ class Koa:
         return do_get_num_lev2_files(utdate, instrument, self.rti1Db, self.rti2Db)
 
 
-    def get_num_keyword_files(self):
+    def get_num_keyword_files_k2drp(self):
         """
-        Returns the number of file names with a matching keyword in them
+        Returns the number of file names with a matching keyword in them in K2DRPDATA
 
         :return: dictionary of data from that instrument search
         :rtype: dict
         """
 
-        # request for instrument, can be None
+        # request for instrument
         instrument = request.args.get("instrument", "").upper()
-        if instrument != "" and instrument in self.config["telnr"].keys():
-            telNr = self.config["telnr"][instrument]
 
         # request arguments, all can be None
         utdate     = request.args.get("utdate", None)        
@@ -183,41 +182,23 @@ class Koa:
         if 'KCWI' in instrument:
             inst_instance = KCWI()
             letter = None
-            if color != "":
-                instrument = f"KCWI-{color}"
         elif 'DEIMOS' in instrument:
             inst_instance = DEIMOS()
             level = 2
             color = None
-        # other instruments here
+        # if anything or nothing is entered for instrument -> return error
         else:
-            pass
+            message = "NO CORRECT INSTRUMENT GIVEN"
+            return {"message": message, "number of keyword files": 0}
 
-        # if no keyword, cannot call function
+         # if no keyword or instrument, cannot call function -> return error
         if keyword == None:
             message = "NO KEYWORD GIVEN"
-            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
-        elif instrument == "":
-            message = "NO INSTRUMENT GIVEN"
-            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
-        # if given date and is not used -> don't search
-        elif (utdate is not None and not(check_if_inst_used(inst_instance.directory, utdate))):
-            message = f"{instrument} NOT USED THAT NIGHT"
-            instrument, keyword, utdate, num_keyword_files, color, letter, level = None, None, None, None, None, None, None
-        else:
-            # call function from koa_functions           
-            num_keyword_files, message = inst_instance.get_keyword_number(keyword, utdate, level, color, letter)
-    
-        return ({
-            "number of keyword files" : num_keyword_files,
-            "instrument"              : instrument,
-            "utdate"                  : utdate,
-            "keyword"                 : keyword,
-            "level"                   : level,
-            "color"                   : color,
-            "letter"                  : letter,
-            "message"                 : message
-        })
+            return {"message": message, "number of keyword files": 0}
+
+
+        return inst_instance.do_get_keyword_number_k2drp(self.name, keyword,utdate,level,color,letter)
+
 
     def get_imtype(self):
         """
@@ -236,11 +217,33 @@ class Koa:
         inst_instance = KCWI()
 
         # calling KCWI object function
-        types = inst_instance.get_imagetype(utdate)
-
-        return types
+        return inst_instance.get_imagetype(utdate)
 
         
+    def get_compare_keyword_koa_drp(self):
+        """
+        Compares number of keyword files in an instrument directory
+        in k2drp and k2koa data for KCWI
+
+        :return: dictionary of number found and difference
+        :rtype: dict
+        """
+        # request date, if None -> set to current date
+        utdate     = request.args.get("utdate", None)
+        if utdate == None:
+            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+        
+        # request keyword (icubes / icubed...) and level
+        keyword    = request.args.get('keyword', None)
+        level      = request.args.get("level", None)
+
+        # creating KCWI object
+        inst_instance = KCWI()
+
+        return inst_instance.do_get_compare_keyword_koa_drp(keyword,utdate,level)
+
+    
+    
 #---------------------------------------
 
 #---------------------------------------
@@ -268,13 +271,17 @@ def get_num_lev1_files():
 def get_num_lev2_files():
     return jsonify(do_api_call("get_num_lev2_files"))
 
-@app.route("/koa/getNumKeywordFiles", methods=["GET"])
-def get_num_keyword_files():
-    return jsonify(do_api_call("get_num_keyword_files"))
+@app.route("/koa/getNumKeywordFilesK2drp", methods=["GET"])
+def get_num_keyword_files_k2drp():
+    return jsonify(do_api_call("get_num_keyword_files_k2drp"))
 
 @app.route("/koa/getImType", methods=["GET"])
 def get_imtype():
     return jsonify(do_api_call("get_imtype"))
+
+@app.route("/koa/getCompareKeywordKoaDrp", methods=["GET"])
+def get_compare_keyword_koa_drp(): 
+    return jsonify(do_api_call("get_compare_keyword_koa_drp"))
 
 #---------------------------------------
 

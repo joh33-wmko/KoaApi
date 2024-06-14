@@ -9,10 +9,11 @@ class Inst:
         self.name = name
         self.telnum = telnum
 
-        self.directory = None
+        self.k2drpdirectory = None
+        self.k2koadirectory = None
         self.level = None
 
-    def get_keyword_number(self, keyword, utdate, level, color, letter):
+    def do_get_keyword_number_k2drp(self, instrument, keyword, utdate, level, color, letter):
         """ 
         Returns the number of files with a matching keyword.
 
