@@ -200,7 +200,7 @@ class Koa:
         """
         Gets all image types of .fits .fits.gz files for a certain day for KCWI
 
-        :return: dictionary {koaid: image type}
+        :return: dictionary {koaid: image type as str}  
         :rtype: dict
         """
 

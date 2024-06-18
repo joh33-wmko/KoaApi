@@ -25,7 +25,8 @@ class KCWI(Inst):
 
     def do_get_keyword_number_k2drp(self, instrument, keyword, utdate, level, color, letter):
         """
-        Returns the number of files with a matching keyword for k2drpdata
+        Returns the number of files names with a matching keyword 
+        (substring within the file name) for an instrumnet in k2drpdata
 
         :param keyword: keyword to be searched in file names
         :type keyword: str
@@ -42,7 +43,6 @@ class KCWI(Inst):
         """
 
         # for KCWI... letter is not used 
-        print('color', color)
 
         # standard values
         num_keyword_files = 0
@@ -64,30 +64,38 @@ class KCWI(Inst):
         # if given date and is not used -> don't search
         if (utdate is not None and not((self.k2drpdirectory / utdate).exists())):
             message = f"{instrument} NOT USED THAT NIGHT"
+
         # if no given level of data -> search all levels of data
         elif (level == None):
             num_keyword_files = search_all_num((self.k2drpdirectory / utdate), keyword)
+
         # there is a level but no existing directory -> no data exists
         elif (level != "" and not(self.k2drpdirectory / utdate / level).exists()):
             message = "NO DATA AT THAT LEVEL FOR GIVEN DATE"
+
         # given level but no color -> search all data in lev directory
         elif (level is not None and color == ""):
             num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level), keyword)
+
         # search for blue and blue directory exists -> search
         elif(('BLUE' in color) and (self.k2drpdirectory / utdate / level / 'blue').exists()):
             num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level / 'blue'), keyword)
+
         # search for red and red directory exists -> search
         elif(('RED' in color) and (self.k2drpdirectory / utdate / level / 'red').exists()):
             num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level / 'red'), keyword)
+
         # search for red and red directory does not exist -> only blue that date
         elif((not(self.k2drpdirectory / utdate / level / 'blue').exists()) and ('RED' in color)):
             message = 'ONLY BLUE USED THAT NIGHT'
+
         # search for blue and blue directory does not exist -> blue WAS used that night -> search
         elif((not(self.k2drpdirectory / utdate / level / 'blue').exists()) and ('BLUE' in color)):
             num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level), keyword)
+
         # catch all error
         else:
-            return 'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LEVEL / COLOR'
+            raise ValueError("'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LEVEL / COLOR'") 
 
         return ({
             "number of keyword files" : num_keyword_files,
@@ -102,6 +110,14 @@ class KCWI(Inst):
 
 
     def get_imagetype(self, utdate):
+        """
+        returns the imgage type of .fits files for a KCWI object
+
+        :param utdate: date that should be searched
+        :type utdate: str
+        :return: dictionary of form {'koaid' : 'image type'} both strs
+        :rtype: dict
+        """
 
         # put date in directory format
         if utdate is not None:

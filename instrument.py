@@ -6,14 +6,17 @@ class Inst:
 
     def __init__(self, name, telnum):
         
-        self.name = name
+        # name of the instrument
+        self.name = name 
+
+        # telecople number
         self.telnum = telnum
 
-        self.k2drpdirectory = None
-        self.k2koadirectory = None
-        self.level = None
+        # directories for drp and koa data
+        self.drpdirectory = None
+        self.koadirectory = None
 
-    def do_get_keyword_number_k2drp(self, instrument, keyword, utdate, level, color, letter):
+    def do_get_keyword_number_drp(self, instrument, keyword, utdate, level, color, letter):
         """ 
         Returns the number of files with a matching keyword.
 
@@ -30,3 +33,63 @@ class Inst:
         :raises NotImplementedError: if called by parent instrument class (not specific instrument)
         """
         raise NotImplementedError()
+
+    def do_get_compare_keyword_koa_drp(self, keyword, utdate, level):
+        """
+        Returns the difference between files with a specific key word 
+        for KCWI drp and koa data
+
+        :param keyword: the keyword to search
+        :type keyword: str
+        :param utdate: specific date to search
+        :type utdate: str
+        :param level: level of data to search
+        :type level: str
+        :return: dictionary of values
+        :raises NonImplementedError
+        """
+
+        raise NotImplementedError()
+
+    def get_imagetype(self, utdate):
+        """
+        returns the imgage type of .fits files for a KCWI object
+
+        :param utdate: date that should be searched
+        :type utdate: str
+        :raises NonImplementedError
+        """
+
+        raise NotImplementedError()
+
+    def do_get_keyword_number_koa(self, keyword, utdate, level):
+        """
+
+        Returns the number of files with a matching keyword for k2koadata
+
+        :param keyword: keyword to be searched in file names
+        :type keyword: str
+        :param utdate: date to be searched, optional
+        :type utdate: str
+        :param level: level to be searched, optional
+        :type level: str
+        :raises NonImplementedError
+        """
+
+        raise NotImplementedError
+
+    def do_get_compare_keyword_koa_drp(self, keyword, utdate, level):
+        """
+        Returns the difference between files with a specific key word 
+        for KCWI drp and koa data
+
+        :param keyword: the keyword to search
+        :type keyword: str
+        :param utdate: specific date to search
+        :type utdate: str
+        :param level: level of data to search
+        :type level: str
+        :raises NonImplementedError
+        """
+
+        raise NotImplementedError
