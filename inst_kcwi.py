@@ -20,13 +20,21 @@ class KCWI(Inst):
         telnum = '2'
         super().__init__(name, telnum)
 
-        self.k2drpdirectory = Path('/k2drpdata/KCWI_DRP')
-        self.k2koadirectory = Path('/k2koadata/KCWI')
+        self.drpdirectory = Path('/k2drpdata/KCWI_DRP')
+        self.koadirectory = Path('/k2koadata/KCWI')
 
-    def do_get_keyword_number_k2drp(self, instrument, keyword, utdate, level, color, letter):
+    def do_get_keyword_number_drp(self, instrument, keyword, utdate, level, color, letter):
         """
         Returns the number of files names with a matching keyword 
-        (substring within the file name) for an instrumnet in k2drpdata
+        (substring within the file name) for KCWI in drpdata
+
+        Using pathlib to create directories using the '/'.
+        Example: self.drpdirectory / utdate / level / 'blue'
+        creates a path similar to k2drpdata/KCWI_DRP/20240606/lev0/blue
+        that can then be searched or check its existence.
+
+        Uses search_all_num defined in koa_functions.py to find the number of 
+        files with a keyword in the file name. 
 
         :param keyword: keyword to be searched in file names
         :type keyword: str
@@ -36,17 +44,16 @@ class KCWI(Inst):
         :type level: str
         :param color: color to be searched (for KCWI), optional
         :type color: str
-        :param letter: letter to be searched (for DEIMOS), optional
+        :param letter: letter to be searched, always None for KCWI
         :type letter: str
         :return: dictionary of all searched values
         :rtype: dict
         """
 
-        # for KCWI... letter is not used 
-
         # standard values
         num_keyword_files = 0
-        message = 'no issues'
+        message = ''
+        status = 'SUCCESS'
 
         # turn number into name of level directory for path
         if (level is not None):
@@ -57,83 +64,85 @@ class KCWI(Inst):
             elif '0' in level:
                 level = 'lev0'
 
-        # change date into directory format (no dashes)
-        if utdate is not None:
-            utdate = utdate.replace('-','')
-
-        # if given date and is not used -> don't search
-        if (utdate is not None and not((self.k2drpdirectory / utdate).exists())):
+        # if given KCWI/utdate directory does not exist -> don't search
+        if (utdate is not None and not((self.drpdirectory / utdate).exists())):
             message = f"{instrument} NOT USED THAT NIGHT"
+            status = 'UNSUCCESSFUL'
 
-        # if no given level of data -> search all levels of data
+        # if no given level of data -> search all levels of data in
+        # k2drpdata/KCWI_DRP/utdate
         elif (level == None):
-            num_keyword_files = search_all_num((self.k2drpdirectory / utdate), keyword)
+            num_keyword_files = search_all_num((self.drpdirectory / utdate), keyword)
 
         # there is a level but no existing directory -> no data exists
-        elif (level != "" and not(self.k2drpdirectory / utdate / level).exists()):
+        elif (level != "" and not(self.drpdirectory / utdate / level).exists()):
             message = "NO DATA AT THAT LEVEL FOR GIVEN DATE"
+            status = 'UNSUCCESSFUL'
 
         # given level but no color -> search all data in lev directory
         elif (level is not None and color == ""):
-            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level), keyword)
+            num_keyword_files = search_all_num((self.drpdirectory / utdate / level), keyword)
 
         # search for blue and blue directory exists -> search
-        elif(('BLUE' in color) and (self.k2drpdirectory / utdate / level / 'blue').exists()):
-            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level / 'blue'), keyword)
+        elif(('BLUE' in color) and (self.drpdirectory / utdate / level / 'blue').exists()):
+            num_keyword_files = search_all_num((self.drpdirectory / utdate / level / 'blue'), keyword)
 
         # search for red and red directory exists -> search
-        elif(('RED' in color) and (self.k2drpdirectory / utdate / level / 'red').exists()):
-            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level / 'red'), keyword)
+        elif(('RED' in color) and (self.drpdirectory / utdate / level / 'red').exists()):
+            num_keyword_files = search_all_num((self.drpdirectory / utdate / level / 'red'), keyword)
 
         # search for red and red directory does not exist -> only blue that date
-        elif((not(self.k2drpdirectory / utdate / level / 'blue').exists()) and ('RED' in color)):
+        elif((not(self.drpdirectory / utdate / level / 'blue').exists()) and ('RED' in color)):
             message = 'ONLY BLUE USED THAT NIGHT'
+            status = 'UNSUCCESSFUL'
 
         # search for blue and blue directory does not exist -> blue WAS used that night -> search
-        elif((not(self.k2drpdirectory / utdate / level / 'blue').exists()) and ('BLUE' in color)):
-            num_keyword_files = search_all_num((self.k2drpdirectory / utdate / level), keyword)
+        elif((not(self.drpdirectory / utdate / level / 'blue').exists()) and ('BLUE' in color)):
+            num_keyword_files = search_all_num((self.drpdirectory / utdate / level), keyword)
 
         # catch all error
         else:
-            raise ValueError("'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LEVEL / COLOR'") 
+            raise ValueError("'DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR'") 
 
         return ({
-            "number of keyword files" : num_keyword_files,
+            "number_of_keyword_files" : num_keyword_files,
             "instrument"              : instrument,
             "utdate"                  : utdate,
             "keyword"                 : keyword,
             "level"                   : level,
             "color"                   : color,
             "letter"                  : letter,
-            "message"                 : message
+            "message"                 : message,
+            "status"                  : status
         })
 
 
-    def get_imagetype(self, utdate):
+    def do_get_imagetype(self, utdate):
         """
-        returns the imgage type of .fits files for a KCWI object
+        returns the imgage type of .fits files for a KCWI object.
+
+        Using os.walk to "walk" through all files in a given directory. 
+        Example: for dirpath, dirnames,filenames in os.walk(directory):
+        It gives you all the directory names and filenames.
 
         :param utdate: date that should be searched
         :type utdate: str
         :return: dictionary of form {'koaid' : 'image type'} both strs
         :rtype: dict
         """
-
-        # put date in directory format
-        if utdate is not None:
-            utdate = utdate.replace('-','')
         
         # dict to store KOAIDS and corresponding .fits image type
         types = {}
 
         # directory where .fits files are located
-        directory = self.k2koadirectory / utdate / 'lev0'
+        directory = self.koadirectory / utdate / 'lev0'
 
         # if the directory exists -> make a list of all the fits file names
         if (directory.exists()):
             fits_files = []
             for dirpath, dirnames,filenames in os.walk(directory):
                 for file in filenames:
+
                     # if the file descriptor matches fits
                     if file.endswith('.fits.gz') or file.endswith('.fits'):
                         fits_files.append(file)
@@ -141,12 +150,7 @@ class KCWI(Inst):
             # open each file -> grab koaid and image type and put into dict
             for file in fits_files:
                 with fits.open(directory / file) as f:
-                    # if KCWI blue -> field name is 'IMTYPE'
-                    if 'KB' in f[0].header['KOAID']:
-                        types[file] = f[0].header['IMTYPE'] # koaimtype
-                    # if red -> field name is 'KOAIMTYPE'
-                    else:
-                        types[file] = f[0].header['KOAIMTYP']
+                    types[file] = f[0].header['KOAIMTYP']
 
         return types
 
@@ -166,41 +170,47 @@ class KCWI(Inst):
         :rtype: dict
         """
 
-        # if no keyword -> cannot call function
-        if keyword == None:
-            return {"message": "NO KEYWORD GIVEN"}
+        status = 'SUCCESS'
 
         # get the number of keywords for drpdata and koadata for same parameters
-        k2drp_info = self.do_get_keyword_number_k2drp(self.name, keyword, utdate, level, color="",letter="")
-        k2koa_info = self.do_get_keyword_number_k2koa(keyword, utdate, level)
+        drp_info = self.do_get_keyword_number_drp(self.name, keyword, utdate, level, color="",letter="")
+        koa_info = self.do_get_keyword_number_koa(keyword, utdate, level)
 
         # extract the number of keyword files from the returned dict
-        k2drp_num = k2drp_info['number of keyword files']
-        k2koa_num = k2koa_info['number of keyword files']
+        drp_num = drp_info['number_of_keyword_files']
+        koa_num = koa_info['number_of_keyword_files']
 
         # extract the message 
         # to further explain why the difference exists
-        k2drp_message = k2drp_info['message']
-        k2koa_message = k2koa_info['message']
+        drp_message = drp_info['message']
+        koa_message = koa_info['message']
+
+        # see if either call to drp or koa was unsuccsseful -> the comparison is unsuccessful
+        drp_status = drp_info['status']
+        koa_status = koa_info['status']
+
+        if drp_status == 'UNSUCCESSFUL' or koa_status == 'UNSUCCESSFUL':
+            status = 'UNSUCCESSFUL'
 
         # subtract and || to find the difference between the two
-        difference = abs(k2drp_num - k2koa_num)
+        difference = abs(drp_num - koa_num)
 
         return ({
             "keyword" : keyword,
             "utdate": utdate,
-            "number in k2drp": k2drp_num,
-            "k2drp message": k2drp_message,
-            "number in k2koa": k2koa_num,
-            "k2koa message": k2koa_message,
-            "difference": difference
+            "number_in_drp": drp_num,
+            "drp_message": drp_message,
+            "number_in_koa": koa_num,
+            "koa_message": koa_message,
+            "difference": difference,
+            "status": status
         })
 
 
-    def do_get_keyword_number_k2koa(self, keyword, utdate, level):
+    def do_get_keyword_number_koa(self, keyword, utdate, level):
         """
 
-        Returns the number of files with a matching keyword for k2koadata
+        Returns the number of files with a matching keyword for koadata
 
         :param keyword: keyword to be searched in file names
         :type keyword: str
@@ -214,7 +224,8 @@ class KCWI(Inst):
 
         # standard values
         num_keyword_files = 0
-        message = 'no issues'
+        message = ''
+        status = 'SUCCESS'
 
         # turn number into name of level directory for path
         if (level is not None):
@@ -223,35 +234,39 @@ class KCWI(Inst):
             elif '2' in level:
                 level = "lev2"
 
-        # change date into directory format (no dashes)
-        if utdate is not None:
-            utdate = utdate.replace('-','')
-
         # if given date and is not used -> don't search
-        if (utdate is not None and not((self.k2koadirectory / utdate).exists())):
+        if (utdate is not None and not((self.koadirectory / utdate).exists())):
             message = f"NO KOA DATA FOR THAT NIGHT FOR KCWI"
+            status = 'UNSUCCESSFUL'
+
         # if no given level of data -> search all levels of data
         elif (level == None):
-            num_keyword_files = search_all_num((self.k2koadirectory / utdate), keyword)
+            num_keyword_files = search_all_num((self.koadirectory / utdate), keyword)
+
         # there is a level but no existing directory -> no data exists
-        elif (level != "" and not(self.k2koadirectory / utdate / level).exists()):
+        elif (level != "" and not(self.koadirectory / utdate / level).exists()):
             message = "NO DATA AT THAT LEVEL FOR GIVEN DATE"
-            num_keyword_files = 0
+            status = 'UNSUCCESSFUL'
+
         # all correct directory information for koa -> search
-        elif ((self.k2koadirectory / utdate / level).exists()):
-            num_keyword_files = search_all_num((self.k2koadirectory / utdate / level), keyword)
+        elif ((self.koadirectory / utdate / level).exists()):
+            num_keyword_files = search_all_num((self.koadirectory / utdate / level), keyword)
+
         # catch all error
         else:
-            return 'DIRECTORY ERROR\n order: INSTRUMENT / DATE / LEVEL / COLOR'
+            return 'DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR'
         
         return ({
-            "number of keyword files" : num_keyword_files,
+            "number_of_keyword_files" : num_keyword_files,
             "instrument"              : 'KCWI',
             "utdate"                  : utdate,
             "keyword"                 : keyword,
             "level"                   : level,
-            "message"                 : message
+            "message"                 : message,
+            "status"                  : status
         })
+
+
 
 
 

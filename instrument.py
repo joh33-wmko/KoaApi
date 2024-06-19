@@ -34,10 +34,23 @@ class Inst:
         """
         raise NotImplementedError()
 
+
+    def do_get_imagetype(self, utdate):
+        """
+        returns the imgage type of .fits files for a KCWI object
+
+        :param utdate: date that should be searched
+        :type utdate: str
+        :raises NonImplementedError
+        """
+
+        raise NotImplementedError()
+
+
     def do_get_compare_keyword_koa_drp(self, keyword, utdate, level):
         """
         Returns the difference between files with a specific key word 
-        for KCWI drp and koa data
+        for drp and koa data
 
         :param keyword: the keyword to search
         :type keyword: str
@@ -51,21 +64,11 @@ class Inst:
 
         raise NotImplementedError()
 
-    def get_imagetype(self, utdate):
-        """
-        returns the imgage type of .fits files for a KCWI object
-
-        :param utdate: date that should be searched
-        :type utdate: str
-        :raises NonImplementedError
-        """
-
-        raise NotImplementedError()
 
     def do_get_keyword_number_koa(self, keyword, utdate, level):
         """
 
-        Returns the number of files with a matching keyword for k2koadata
+        Returns the number of files with a matching keyword for koadata
 
         :param keyword: keyword to be searched in file names
         :type keyword: str
@@ -81,7 +84,7 @@ class Inst:
     def do_get_compare_keyword_koa_drp(self, keyword, utdate, level):
         """
         Returns the difference between files with a specific key word 
-        for KCWI drp and koa data
+        for drp and koa data
 
         :param keyword: the keyword to search
         :type keyword: str

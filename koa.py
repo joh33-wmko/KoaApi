@@ -76,7 +76,7 @@ class Koa:
         """
         Returns the number of lev0 files archived.
 
-        Input utdate (yyyy-mm-dd) and instrument (HIRES), both optional
+        Input utdate (yyyymmdd) and instrument (HIRES), both optional
 
         :param request.args: Input request arguments.
         :type request.args: Dictionary
@@ -88,7 +88,7 @@ class Koa:
 
         utdate     = request.args.get("utdate", None)
         if utdate == None:
-            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
         instrument = request.args.get("instrument", "").upper()
         
         if instrument != "" and instrument in self.config["telnr"].keys():
@@ -101,12 +101,12 @@ class Koa:
         """
         Returns the number of lev1 files archived.
 
-        Input utdate (yyyy-mm-dd) and instrument (HIRES), both optional
+        Input utdate (yyyymmdd) and instrument (HIRES), both optional
 
         :param request.args: Input request arguments.
         :type request.args: Dictionary
-        :return: List of dictionaries with status for all active instrument.
-        :rtype: list
+        :return: dictionary with values from database query
+        :rtype: dict
         """
 
         # telescope number
@@ -115,8 +115,8 @@ class Koa:
         # request date, if None -> set to current date
         utdate     = request.args.get("utdate", None)
         if utdate == None:
-            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
-
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
+            
         # request instrument, can be None
         instrument = request.args.get("instrument", "").upper()
 
@@ -131,12 +131,12 @@ class Koa:
         """
         Returns the number of lev2 files archived.
 
-        Input utdate (yyyy-mm-dd) and instrument (HIRES), both optional
+        Input utdate (yyyymmdd) and instrument (HIRES), both optional
 
         :param request.args: Input request arguments.
         :type request.args: Dictionary
-        :return: List of dictionaries with status for all active instrument.
-        :rtype: list
+        :return: dictionary with values from database query
+        :rtype: dict
         """
 
         # telescope number
@@ -145,10 +145,11 @@ class Koa:
         # request date, if None -> set to current date
         utdate     = request.args.get("utdate", None)
         if utdate == None:
-            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
 
         # request instrument, can be None
         instrument = request.args.get("instrument", "").upper()
+
         # find specific telescope number from instrument if given
         if instrument != "" and instrument in self.config["telnr"].keys():
             telNr = self.config["telnr"][instrument]
@@ -156,10 +157,21 @@ class Koa:
         return do_get_num_lev2_files(utdate, instrument, self.rti1Db, self.rti2Db)
 
 
-    def get_num_keyword_files_k2drp(self):
+    def get_num_keyword_files_drp(self):
         """
-        Returns the number of file names with a matching keyword in them in K2DRPDATA
+        Returns the number of file names with a matching keyword stored
+        in DRPDATA, corresponding to the inputs given. Will search as 
+        specific (high in an instrument directory) as it can.
 
+        MUST BE GIVEN an instrument and keyword.
+
+        Example: Given KCWI and date -> it will search all files in 
+        k2drpdata/KCWI_DRP/utdate 
+
+        But if given KCWI, date, level, color -> it will serach all files in 
+        k2drpdata/KCWI_DRP/utdate/level/color
+
+        :param request.args: Input request arguments.
         :return: dictionary of data from that instrument search
         :rtype: dict
         """
@@ -168,7 +180,7 @@ class Koa:
         instrument = request.args.get("instrument", "").upper()
 
         # request arguments, all can be None
-        utdate     = request.args.get("utdate", None)        
+        utdate     = request.args.get("utdate", None)  # yyyymmdd
         keyword    = request.args.get('keyword', None)
         level      = request.args.get("level", None)
         color      = request.args.get("color", "").upper()
@@ -178,28 +190,36 @@ class Koa:
         if 'KCWI' in instrument:
             inst_instance = KCWI()
             letter = None
+
         elif 'DEIMOS' in instrument:
             inst_instance = DEIMOS()
-            level = 2
             color = None
-        # if anything or nothing is entered for instrument -> return error
+
+        # if anything or nothing is entered for instrument -> message error
         else:
             message = "NO CORRECT INSTRUMENT GIVEN"
-            return {"message": message, "number of keyword files": 0}
+            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
 
-         # if no keyword or instrument, cannot call function -> return error
+        # if no keyword -> message error
         if keyword == None:
             message = "NO KEYWORD GIVEN"
-            return {"message": message, "number of keyword files": 0}
+            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
+
+        # if the utdate is not in the right format (yyyymmdd) -> message error
+        # check if date is the right format (yyyymmdd) if given
+        if utdate is not None and not(is_valid_date(utdate)):
+            message = "DATE IS WRONG FORMAT: YYYYMMMDD"
+            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
 
 
-        return inst_instance.do_get_keyword_number_k2drp(self.name, keyword,utdate,level,color,letter)
+        return inst_instance.do_get_keyword_number_drp(inst_instance.name, keyword,utdate,level,color,letter)
 
 
-    def get_imtype(self):
+    def get_image_type(self):
         """
-        Gets all image types of .fits .fits.gz files for a certain day for KCWI
+        Gets all image types of .fits .fits.gz files for a certain day.
 
+        :param request.args: Input request arguments.
         :return: dictionary {koaid: image type as str}  
         :rtype: dict
         """
@@ -207,34 +227,67 @@ class Koa:
         # request date, if None -> set to current date
         utdate     = request.args.get("utdate", None)
         if utdate == None:
-            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
 
-        # creating KCWI object
-        inst_instance = KCWI()
+        # creating instrument object
+        if 'KCWI' in instrument:
+            inst_instance = KCWI()
 
-        # calling KCWI object function
-        return inst_instance.get_imagetype(utdate)
+        elif 'DEIMOS' in instrument:
+            inst_instance = DEIMOS()
+
+        # if anything or nothing is entered for instrument -> message error
+        else:
+            message = "NO CORRECT INSTRUMENT GIVEN"
+            return {"message": message, "status": "UNSUCCESSFUL"}
+
+        # check if date is the right format (yyyymmdd) if given
+        if utdate is not None and not(is_valid_date(utdate)):
+            message = "DATE IS WRONG FORMAT: YYYYMMMDD"
+            return {"message": message, "status": "UNSUCCESSFUL"}
+
+        return inst_instance.do_get_imagetype(utdate)
 
         
     def get_compare_keyword_koa_drp(self):
         """
         Compares number of keyword files in an instrument directory
-        in k2drp and k2koa data for KCWI
+        in drp and koa data for KCWI
 
+        :param request.args: Input request arguments.
         :return: dictionary of number found and difference
         :rtype: dict
         """
         # request date, if None -> set to current date
         utdate     = request.args.get("utdate", None)
         if utdate == None:
-            utdate = dt.datetime.utcnow().strftime("%Y-%m-%d")
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
         
         # request keyword (icubes / icubed...) and level
         keyword    = request.args.get('keyword', None)
         level      = request.args.get("level", None)
 
-        # creating KCWI object
-        inst_instance = KCWI()
+        # creating instrument object
+        if 'KCWI' in instrument:
+            inst_instance = KCWI()
+
+        elif 'DEIMOS' in instrument:
+            inst_instance = DEIMOS()
+
+        # if anything or nothing is entered for instrument -> message error
+        else:
+            message = "NO CORRECT INSTRUMENT GIVEN"
+            return {"message": message, "status": "UNSUCCESSFUL", "number_of_keyword_files": 0}
+
+        # if no keyword -> message error
+        if keyword == None:
+            message = "NO KEYWORD GIVEN"
+            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
+
+        # check if date is the right format (yyyymmdd) if given
+        if utdate is not None and not(is_valid_date(utdate)):
+            message = "DATE IS WRONG FORMAT: YYYYMMMDD"
+            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
 
         return inst_instance.do_get_compare_keyword_koa_drp(keyword,utdate,level)
 
@@ -267,13 +320,13 @@ def get_num_lev1_files():
 def get_num_lev2_files():
     return jsonify(do_api_call("get_num_lev2_files"))
 
-@app.route("/koa/getNumKeywordFilesK2drp", methods=["GET"])
-def get_num_keyword_files_k2drp():
-    return jsonify(do_api_call("get_num_keyword_files_k2drp"))
+@app.route("/koa/getNumKeywordFilesDrp", methods=["GET"])
+def get_num_keyword_files_drp():
+    return jsonify(do_api_call("get_num_keyword_files_drp"))
 
-@app.route("/koa/getImType", methods=["GET"])
-def get_imtype():
-    return jsonify(do_api_call("get_imtype"))
+@app.route("/koa/getImageType", methods=["GET"])
+def get_imagetype():
+    return jsonify(do_api_call("get_image_type"))
 
 @app.route("/koa/getCompareKeywordKoaDrp", methods=["GET"])
 def get_compare_keyword_koa_drp(): 
