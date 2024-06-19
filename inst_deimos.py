@@ -47,6 +47,9 @@ class DEIMOS(Inst):
         """
 
         # for DEIMOS... level and color not used 
+        color = None
+        level = None
+    
 
         # standard values
         num_keyword_files = 0
@@ -67,8 +70,9 @@ class DEIMOS(Inst):
         # os.listdir('directory') lists all the files in a given directory
         # and len() finds the length of the list (or how many files exist)
         elif (len(os.listdir(self.drpdirectory / utdate / 'pypeit_files')) == 0):
-            message = 'NO PYPEIT FILES EXIST'
+            message = 'NO PYPEIT FILES EXIST FOR THAT DATE'
             status = 'UNSUCCESSFUL'
+            letter = ''
 
         # not given letter -> search all in current directory
         elif (letter == ""):
@@ -106,7 +110,7 @@ class DEIMOS(Inst):
 
     
 
-    def do_get_imagetype(self, utdate):
+    def do_get_image_type(self, utdate):
         """
         returns the imgage type of .fits files for DEIMOS object
 

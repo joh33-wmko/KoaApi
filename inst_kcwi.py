@@ -50,6 +50,9 @@ class KCWI(Inst):
         :rtype: dict
         """
 
+        # letter not used for KCWI    
+        letter = None
+
         # standard values
         num_keyword_files = 0
         message = ''
@@ -65,7 +68,7 @@ class KCWI(Inst):
                 level = 'lev0'
 
         # if given KCWI/utdate directory does not exist -> don't search
-        if (utdate is not None and not((self.drpdirectory / utdate).exists())):
+        if (not((self.drpdirectory / utdate).exists())):
             message = f"{instrument} NOT USED THAT NIGHT"
             status = 'UNSUCCESSFUL'
 
@@ -73,9 +76,11 @@ class KCWI(Inst):
         # k2drpdata/KCWI_DRP/utdate
         elif (level == None):
             num_keyword_files = search_all_num((self.drpdirectory / utdate), keyword)
+            color = ""
+            message = 'COLOR DATA NOT USED'
 
         # there is a level but no existing directory -> no data exists
-        elif (level != "" and not(self.drpdirectory / utdate / level).exists()):
+        elif (level is not None and not(self.drpdirectory / utdate / level).exists()):
             message = "NO DATA AT THAT LEVEL FOR GIVEN DATE"
             status = 'UNSUCCESSFUL'
 
@@ -117,9 +122,9 @@ class KCWI(Inst):
         })
 
 
-    def do_get_imagetype(self, utdate):
+    def do_get_image_type(self, utdate):
         """
-        returns the imgage type of .fits files for a KCWI object.
+        returns the image type of .fits files for a KCWI object.
 
         Using os.walk to "walk" through all files in a given directory. 
         Example: for dirpath, dirnames,filenames in os.walk(directory):
@@ -136,22 +141,25 @@ class KCWI(Inst):
 
         # directory where .fits files are located
         directory = self.koadirectory / utdate / 'lev0'
+        print('directory:', directory)
 
         # if the directory exists -> make a list of all the fits file names
         if (directory.exists()):
-            fits_files = []
-            for dirpath, dirnames,filenames in os.walk(directory):
-                for file in filenames:
 
-                    # if the file descriptor matches fits
-                    if file.endswith('.fits.gz') or file.endswith('.fits'):
-                        fits_files.append(file)
-            
+            fits_files = []
+
+            for file in directory.rglob('*.fits'):
+                fits_files.append(file)
+            for file in directory.rglob('*.fits.gz'):
+                fits_files.append(file)
+
+            print('fits files', fits_files)
             # open each file -> grab koaid and image type and put into dict
             for file in fits_files:
                 with fits.open(directory / file) as f:
-                    types[file] = f[0].header['KOAIMTYP']
+                    types[file] = f[0].header['KOAIMTYPE']
 
+        print('types', types)
         return types
 
     

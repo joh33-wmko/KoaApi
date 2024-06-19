@@ -35,7 +35,7 @@ class Inst:
         raise NotImplementedError()
 
 
-    def do_get_imagetype(self, utdate):
+    def do_get_image_type(self, utdate):
         """
         returns the imgage type of .fits files for a KCWI object
 

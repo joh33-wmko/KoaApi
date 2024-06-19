@@ -181,6 +181,8 @@ class Koa:
 
         # request arguments, all can be None
         utdate     = request.args.get("utdate", None)  # yyyymmdd
+        if utdate == None:
+            utdate = dt.datetime.utcnow().strftime("%Y%m%d")
         keyword    = request.args.get('keyword', None)
         level      = request.args.get("level", None)
         color      = request.args.get("color", "").upper()
@@ -189,11 +191,11 @@ class Koa:
         # creating instrument object
         if 'KCWI' in instrument:
             inst_instance = KCWI()
-            letter = None
+
 
         elif 'DEIMOS' in instrument:
             inst_instance = DEIMOS()
-            color = None
+
 
         # if anything or nothing is entered for instrument -> message error
         else:
@@ -229,6 +231,8 @@ class Koa:
         if utdate == None:
             utdate = dt.datetime.utcnow().strftime("%Y%m%d")
 
+        instrument = request.args.get("instrument", "").upper()
+
         # creating instrument object
         if 'KCWI' in instrument:
             inst_instance = KCWI()
@@ -246,7 +250,7 @@ class Koa:
             message = "DATE IS WRONG FORMAT: YYYYMMMDD"
             return {"message": message, "status": "UNSUCCESSFUL"}
 
-        return inst_instance.do_get_imagetype(utdate)
+        return inst_instance.do_get_image_type(utdate)
 
         
     def get_compare_keyword_koa_drp(self):
