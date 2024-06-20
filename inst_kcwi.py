@@ -126,41 +126,68 @@ class KCWI(Inst):
         """
         returns the image type of .fits files for a KCWI object.
 
-        Using os.walk to "walk" through all files in a given directory. 
-        Example: for dirpath, dirnames,filenames in os.walk(directory):
-        It gives you all the directory names and filenames.
+        Using .rglob('') to recursively search any file in a given directory or
+        sub directory that contains the substring in the file name or descriptor.
+        Example: .rglob('*.fits'): finds every file with a .fits in it with anything 
+        before it.
+
+        Using pathlib to create directories using the '/'.
+        Example: self.drpdirectory / utdate / level / 'blue'
+        creates a path similar to k2drpdata/KCWI_DRP/20240606/lev0/blue
+        that can then be searched or check its existence.
 
         :param utdate: date that should be searched
         :type utdate: str
-        :return: dictionary of form {'koaid' : 'image type'} both strs
+        :return: dictionary of 
+                type dict of form {'koaid' : 'image type'} both strs,
+                message str and 
+                status str
         :rtype: dict
         """
         
         # dict to store KOAIDS and corresponding .fits image type
         types = {}
 
-        # directory where .fits files are located
-        directory = self.koadirectory / utdate / 'lev0'
-        print('directory:', directory)
+        # standard return values
+        message = ''
+        status = 'SUCCESS'
 
-        # if the directory exists -> make a list of all the fits file names
-        if (directory.exists()):
+        # if no directory with date exists -> kcwi was not used that night
+        if (not(self.koadirectory / utdate).exists()):
+            message = 'KCWI WAS NOT USED ON THAT DATE'
+            status = 'UNSUCCESSFUL'
 
+        # if the date exists but no lev0 directory exists -> no lev0 data for that day
+        elif (not(self.koadirectory / utdate / 'lev0' ).exists()):
+            message = 'NO LEV0 DATA FOR THAT GIVEN DAY'
+            status = 'UNSUCCESSFUL'
+
+        # if the directory exists for date and lev0 -> search that directory 
+        elif ((self.koadirectory / utdate / 'lev0').exists()):
+
+            # list to store all files with .fits in them
             fits_files = []
 
+            # the directory to be searched
+            directory = self.koadirectory / utdate / 'lev0'    
+
+            # for every file in the directory -> search for .fits and .fits.gz 
+            # and append them to the list
             for file in directory.rglob('*.fits'):
                 fits_files.append(file)
             for file in directory.rglob('*.fits.gz'):
                 fits_files.append(file)
 
-            print('fits files', fits_files)
             # open each file -> grab koaid and image type and put into dict
             for file in fits_files:
                 with fits.open(directory / file) as f:
                     types[file] = f[0].header['KOAIMTYPE']
 
-        print('types', types)
-        return types
+        return ({
+            "types": types,
+            "message": message,
+            "status": status
+        })
 
     
     def do_get_compare_keyword_koa_drp(self, keyword, utdate, level):

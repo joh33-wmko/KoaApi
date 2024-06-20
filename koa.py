@@ -246,7 +246,7 @@ class Koa:
             return {"message": message, "status": "UNSUCCESSFUL"}
 
         # check if date is the right format (yyyymmdd) if given
-        if utdate is not None and not(is_valid_date(utdate)):
+        if (not(is_valid_date(utdate))):
             message = "DATE IS WRONG FORMAT: YYYYMMMDD"
             return {"message": message, "status": "UNSUCCESSFUL"}
 
