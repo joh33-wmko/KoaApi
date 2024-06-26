@@ -6,10 +6,7 @@ child of Instr class
 from pathlib import Path
 from instrument import Inst
 from koa_functions import *
-import astropy
 from astropy.io import fits
-import os
-
 
 
 
@@ -107,7 +104,7 @@ class KCWI(Inst):
 
         # catch all error
         else:
-            raise ValueError("'DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR'") 
+            raise ValueError("DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR") 
 
         return ({
             "number_of_keyword_files" : num_keyword_files,
@@ -245,7 +242,10 @@ class KCWI(Inst):
     def do_get_keyword_number_koa(self, keyword, utdate, level):
         """
 
-        Returns the number of files with a matching keyword for koadata
+        Returns the number of files with a matching keyword for koadata.
+
+        Uses search_all_num defined in koa_functions.py to find the number of 
+        files with a keyword in the file name.
 
         :param keyword: keyword to be searched in file names
         :type keyword: str
@@ -289,7 +289,7 @@ class KCWI(Inst):
 
         # catch all error
         else:
-            return 'DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR'
+            raise ValueError('DIRECTORY ERROR order: INSTRUMENT / DATE / LEVEL / COLOR')
         
         return ({
             "number_of_keyword_files" : num_keyword_files,
