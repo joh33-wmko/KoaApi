@@ -196,7 +196,6 @@ class Koa:
         elif 'DEIMOS' in instrument:
             inst_instance = DEIMOS()
 
-
         # if anything or nothing is entered for instrument -> message error
         else:
             message = "NO CORRECT INSTRUMENT GIVEN"
