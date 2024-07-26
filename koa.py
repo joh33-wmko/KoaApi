@@ -280,17 +280,17 @@ class Koa:
         # if anything or nothing is entered for instrument -> message error
         else:
             message = "NO CORRECT INSTRUMENT GIVEN"
-            return {"message": message, "status": "UNSUCCESSFUL", "number_of_keyword_files": 0}
+            return {"message": message, "status": "UNSUCCESSFUL"}
 
         # if no keyword -> message error
         if keyword == None:
             message = "NO KEYWORD GIVEN"
-            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
+            return {"message": message, "status": "UNSUCCESSFUL"}
 
         # check if date is the right format (yyyymmdd) if given
         if utdate is not None and not(is_valid_date(utdate)):
             message = "DATE IS WRONG FORMAT: YYYYMMMDD"
-            return {"message": message, "number_of_keyword_files": 0, "status": "UNSUCCESSFUL"}
+            return {"message": message, "status": "UNSUCCESSFUL"}
 
         return inst_instance.do_get_compare_keyword_koa_drp(keyword,utdate,level)
 
