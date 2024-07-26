@@ -178,7 +178,7 @@ class KCWI(Inst):
             # open each file -> grab koaid and image type and put into dict
             for file in fits_files:
                 with fits.open(directory / file) as f:
-                    types[file] = f[0].header['KOAIMTYPE']
+                    types[file] = f[0].header['KOAIMTYP']
 
         return ({
             "types": types,
