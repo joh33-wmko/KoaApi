@@ -72,6 +72,34 @@ class Koa:
         self.rti2Db.close()
 
 
+    def check_access(self):
+        """
+        """
+
+        semid = request.args.get("semid", None)
+
+        output = {}
+        output["status"]  = "SUCCESS"
+        output["message"] = ""
+        output["semid"]   = semid
+
+        if semid == None or len(semid) != 10:
+            output["status"] = "UNSUCCESSFUL"
+            output["message"] = "Invalid SEMID"
+            return output
+
+        try:
+            access = {}
+            access["api"]  = self.config["access"]["api"]
+            access["user"] = self.config["access"]["user"]
+            access["pwd"]  = self.config["access"]["pwd"]
+        except:
+            output["status"] = "UNSUCCESSFUL"
+            output["message"] = "Data access API is not defined"
+            return output
+
+        return do_check_access(semid, access)
+
     def get_num_lev0_files(self):
         """
         Returns the number of lev0 files archived.
@@ -309,6 +337,10 @@ def home():
     """
 
     return {"status":"ERROR", "message":"something about usage"}
+
+@app.route("/koa/checkAccess", methods=["GET"])
+def check_access():
+    return jsonify(do_api_call("check_access"))
 
 # routes to get number of level files
 @app.route("/koa/getNumLev0Files", methods=["GET"])
