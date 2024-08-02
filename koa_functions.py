@@ -1,4 +1,27 @@
 import datetime as dt
+import requests
+
+def do_check_access(semid, access):
+    """
+    """
+
+    output = {}
+    output["status"]  = "SUCCESS"
+    output["semid"]   = semid
+    output["message"] = ""
+
+    params = {}
+    params["request"] = "GET_USERS_WITH_ACCESS"
+    params["semid"]   = semid
+
+    url  = access["api"]
+    user = access["user"]
+    pwd  = access["pwd"]
+
+    data = requests.get(url, params=params, auth=(user, pwd))
+    output["access"] = data.json()
+
+    return output
 
 
 def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
