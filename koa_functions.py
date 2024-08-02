@@ -19,7 +19,11 @@ def do_check_access(semid, access):
     pwd  = access["pwd"]
 
     data = requests.get(url, params=params, auth=(user, pwd))
-    output["access"] = data.json()
+    try:
+        output["access"] = data.json()["response"]["detail"]
+    except:
+        output["status"]  = "UNSUCCESSFUL"
+        output["message"] = "Bad return from access API"
 
     return output
 
