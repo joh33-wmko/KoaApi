@@ -104,7 +104,7 @@ class Koa:
         """
         """
 
-        semid = request.args.get("user", None)
+        user = request.args.get("user", None)
 
         output = {}
         output["status"]  = "SUCCESS"
