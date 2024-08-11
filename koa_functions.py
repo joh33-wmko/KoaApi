@@ -28,6 +28,33 @@ def do_check_access(semid, access):
     return output
 
 
+def do_check_user_access(user, access):
+    """
+    """
+
+    output = {}
+    output["status"]  = "SUCCESS"
+    output["user"]    = user
+    output["message"] = ""
+
+    params = {}
+    params["request"] = "GET_SEMIDS_PER_USER"
+    params["user"]    = user
+
+    url  = access["api"]
+    user = access["user"]
+    pwd  = access["pwd"]
+
+    data = requests.get(url, params=params, auth=(user, pwd))
+    try:
+        output["access"] = data.json()["response"]["detail"]
+    except:
+        output["status"]  = "UNSUCCESSFUL"
+        output["message"] = "Bad return from access API"
+
+    return output
+
+
 def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     """
     Returns the number of lev0 files archived.
