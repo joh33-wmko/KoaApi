@@ -47,6 +47,7 @@ def do_check_user_access(user, access):
 
     data = requests.get(url, params=params, auth=(user, pwd))
     try:
+        output["koaid"] = data.json()["response"]["user_koaid"]
         output["access"] = data.json()["response"]["detail"]
     except:
         output["status"]  = "UNSUCCESSFUL"
