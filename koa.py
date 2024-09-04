@@ -92,7 +92,7 @@ class Koa:
         try:
             access = {}
             access["api"]  = self.config["access"]["api"]
-            if test:
+            if test == "true":
                 access["api"]  = self.config["access"]["apitest"]
             access["user"] = self.config["access"]["user"]
             access["pwd"]  = self.config["access"]["pwd"]
@@ -123,7 +123,7 @@ class Koa:
         try:
             access = {}
             access["api"]  = self.config["access"]["api"]
-            if test:
+            if test == "true":
                 access["api"]  = self.config["access"]["apitest"]
             access["user"] = self.config["access"]["user"]
             access["pwd"]  = self.config["access"]["pwd"]
