@@ -77,6 +77,7 @@ class Koa:
         """
 
         semid = request.args.get("semid", None)
+        test  = request.args.get("test", False)
 
         output = {}
         output["status"]  = "SUCCESS"
@@ -91,6 +92,8 @@ class Koa:
         try:
             access = {}
             access["api"]  = self.config["access"]["api"]
+            if test:
+                access["api"]  = self.config["access"]["apitest"]
             access["user"] = self.config["access"]["user"]
             access["pwd"]  = self.config["access"]["pwd"]
         except:
@@ -105,6 +108,7 @@ class Koa:
         """
 
         user = request.args.get("user", None)
+        test  = request.args.get("test", False)
 
         output = {}
         output["status"]  = "SUCCESS"
@@ -119,6 +123,8 @@ class Koa:
         try:
             access = {}
             access["api"]  = self.config["access"]["api"]
+            if test:
+                access["api"]  = self.config["access"]["apitest"]
             access["user"] = self.config["access"]["user"]
             access["pwd"]  = self.config["access"]["pwd"]
         except:
