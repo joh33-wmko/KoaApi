@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, make_response
 import datetime as dt
 import json
 from koa_functions import *
@@ -26,6 +26,8 @@ def do_api_call(classCall):
     schedule = Koa(classCall)
     output = schedule.output
     del schedule
+    response = make_response(output)
+    response.headers["Content-Type"] = "application/json"
     return output
 
 #---------------------------------------
@@ -357,7 +359,70 @@ class Koa:
         return inst_instance.do_get_compare_keyword_koa_drp(keyword,utdate,level)
 
     
-    
+    def get_schedule(self):
+        url = self.config["api"]["sched"]
+        hstdate = dt.datetime.utcnow() - dt.timedelta(days=1)
+        hstdate = hstdate.strftime("%Y-%m-%d")
+        instrumentStatus = requests.get(
+                             f"{url}/getSchedule?date={hstdate}", 
+                             verify=False)
+        return instrumentStatus.json()
+
+
+    def get_all_status(self):
+        """
+        Return status of all DRPs.
+
+        :param request.args: Input request arguments
+        :return: dictionary with instrument list and DRP status
+        :rtype: dict
+        """
+
+        # request date, if None -> set to current date
+        instrument = request.args.get("instrument", None)
+        if not instrument:
+            instrument = request.args.get("instr", None)
+
+        return do_get_all_status(instrument, self.config["telnr"], 
+                                 self.get_schedule())
+
+
+    def get_drp_status(self):
+        """
+        Return status of all DRPs.
+
+        :param request.args: Input request arguments
+        :return: dictionary with instrument list and DRP status
+        :rtype: dict
+        """
+
+        # request date, if None -> set to current date
+        instrument = request.args.get("instrument", None)
+        if not instrument:
+            instrument = request.args.get("instr", None)
+        
+        return do_get_drp_status(instrument, self.config["telnr"],
+                                 self.get_schedule())
+
+
+    def get_monitor_status(self):
+        """
+        Return status of all instrument monitors, L0 and DRP.
+
+        :param request.args: Input request arguments
+        :return: dictionary with instrument list and monitor status
+        :rtype: dict
+        """
+
+        # request date, if None -> set to current date
+        instrument = request.args.get("instrument", None)
+        if not instrument:
+            instrument = request.args.get("instr", None)
+        
+        return do_get_monitor_status(instrument, self.config["telnr"],
+                                     self.get_schedule())
+
+
 #---------------------------------------
 
 #---------------------------------------
@@ -404,6 +469,18 @@ def get_imagetype():
 @app.route("/koa/getCompareKeywordKoaDrp", methods=["GET"])
 def get_compare_keyword_koa_drp(): 
     return jsonify(do_api_call("get_compare_keyword_koa_drp"))
+
+@app.route("/koa/getAllStatus", methods=["GET"])
+def get_all_status():
+    return jsonify(do_api_call("get_all_status"))
+
+@app.route("/koa/getDrpStatus", methods=["GET"])
+def get_drp_status():
+    return jsonify(do_api_call("get_drp_status"))
+
+@app.route("/koa/getMonitorStatus", methods=["GET"])
+def get_monitor_status():
+    return jsonify(do_api_call("get_monitor_status"))
 
 #---------------------------------------
 
