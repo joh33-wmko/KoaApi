@@ -1,5 +1,6 @@
 import datetime as dt
 import requests
+import subprocess as sp
 
 def do_check_access(semid, access):
     """
@@ -18,6 +19,7 @@ def do_check_access(semid, access):
     user = access["user"]
     pwd  = access["pwd"]
 
+    output["url"] = url
     data = requests.get(url, params=params, auth=(user, pwd))
     try:
         output["access"] = data.json()["response"]["detail"]
@@ -45,9 +47,11 @@ def do_check_user_access(user, access):
     user = access["user"]
     pwd  = access["pwd"]
 
+    output["url"] = url
     data = requests.get(url, params=params, auth=(user, pwd))
     try:
-        output["koaid"] = data.json()["response"]["user_koaid"]
+        output["koaid"]  = data.json()["response"]["user_koaid"]
+        output["keckid"] = data.json()["response"]["user_keckid"]
         output["access"] = data.json()["response"]["detail"]
     except:
         output["status"]  = "UNSUCCESSFUL"
@@ -303,8 +307,146 @@ def is_valid_date(date):
     return is_valid
 
 
+def do_get_all_status(instrument, instrumentList, schedule):
+    """
+    Returns a dictionary with the current status for both instrument monitors
+    and DRPs.
+
+    :param instrument: instrument to search (default all)
+    :type instrument: str
+    :return: dictionary
+    :rtype: dict
+    """
+
+    rtiStatus = do_get_monitor_status(instrument, instrumentList)
+    drpStatus = do_get_drp_status(instrument, instrumentList)
+
+    combined = rtiStatus
+    for instr in drpStatus["data"]:
+        test = [i for i in schedule if instr in i["Instrument"]]
+        if len(test) > 0:
+            rtiStatus["data"][instr]["scheduled"] = "YES"
+
+        for entry in drpStatus["data"][instr]:
+            rtiStatus["data"][instr]["data"].append(entry)
+
+    return rtiStatus
 
 
+def do_get_monitor_status(instrument, instrumentList):
+    """
+    Returns a dictionary with the current status of all instrument monitors.
+
+    :param instrument: instrument to search (default all)
+    :type instrument: str
+    :return: dictionary
+    :rtype: dict
+    """
+
+    msg = "RTI monitor status from rtiproc dispatcher"
+    output = {"status":"SUCCESS", "message":msg, "data":{}}
+
+    # Get list of all keywords
+    keywords = get_keyword_list("rtiproc", ["PSQ"])
+
+    output["data"] = get_keyword_values("rtiproc",
+                                        keywords,
+                                        instrument, 
+                                        instrumentList)
+
+    return output
 
 
+def do_get_drp_status(instrument, instrumentList):
+    """
+    Returns a dictionary with the current status of all instrument DRPs.
 
+    :param instrument: instrument to search (default all)
+    :type instrument: str
+    :return: dictionary
+    :rtype: dict
+    """
+
+    msg = "DRP status from drpproc dispatcher"
+    output = {"status":"SUCCESS", "message":msg, "data":{}}
+
+    # Get list of all keywords
+    keywords = get_keyword_list("drpproc", ["PSQ"])
+
+    output["data"] = get_keyword_values("drpproc",
+                                        keywords,
+                                        instrument, 
+                                        instrumentList)
+
+    return output
+
+
+def get_keyword_values(service, keywords, instrument, instrumentList):
+    """
+    Returns a dictionary with keyword values for the supplied keywords,
+    sorted by instrument, if provided.
+
+    :param service: KTL service for keywords
+    :type service: list
+    :param keywords: list of keywords
+    :type keywords: list
+    :param instrument: instrument to search
+    :type instrument: string
+    :param instrumentList: list of active instruments
+    :type instrumentList: list
+    :return: list of dict
+    :rtype: list
+    """
+
+    temp = {}
+    for instr in instrumentList:
+        if instrument and instr != instrument:
+            continue
+        temp[instr] = {"scheduled":"NO", "data":[]}
+
+        keys = [i for i in keywords if instr in i]
+
+        for key in keys:
+            cmd = ["show", "-terse", "-s", service, key]
+            p = sp.Popen(cmd, stdout=sp.PIPE)
+            out, err = p.communicate()
+            p.wait()
+            temp[instr]["data"].append({"keyword":key, 
+                                        "value":out.decode("utf-8").strip(),
+                                        "source":service}
+                                      )
+
+    return temp
+
+
+def get_keyword_list(service, searchString=[]):
+    """
+    Will return a list of keywords in the provided service.
+    'search' is used to refine the list.
+
+    :param service: KTL service name
+    :type service: str
+    :param searchString: list of strings to filter keywords
+    :type searchString: list
+    :return: list
+    :rtype: list
+    """
+
+    keywords = []
+
+    cmd = ["show", "-s", service, "keywords"]
+
+    p = sp.Popen(cmd, stdout=sp.PIPE)
+    out, err = p.communicate()
+    p.wait()
+
+    out = out.decode("utf-8")
+    out = out.split("\n")
+    for i in out:
+        out2 = i.split(" ")
+        keywords.append(out2[0])
+
+    for key in searchString:
+        keywords = [i for i in keywords if key in i]
+
+    return keywords
