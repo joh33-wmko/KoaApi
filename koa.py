@@ -9,6 +9,9 @@ from socket import gethostname
 import yaml
 from pathlib import *
 
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
 # ava's imports
 import instrument, inst_deimos, inst_kcwi
 from inst_deimos import DEIMOS
