@@ -407,7 +407,7 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
         keys = [i for i in keywords if instr in i]
 
         for key in keys:
-            cmd = ["show", "-terse", "-s", service, key]
+            cmd = ["/kroot/rel/default/bin/show", "-terse", "-s", service, key]
             p = sp.Popen(cmd, stdout=sp.PIPE)
             out, err = p.communicate()
             p.wait()
@@ -434,7 +434,7 @@ def get_keyword_list(service, searchString=[]):
 
     keywords = []
 
-    cmd = ["show", "-s", service, "keywords"]
+    cmd = ["/kroot/rel/default/bin/show", "-s", service, "keywords"]
 
     p = sp.Popen(cmd, stdout=sp.PIPE)
     out, err = p.communicate()
