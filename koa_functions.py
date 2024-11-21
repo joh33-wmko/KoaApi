@@ -327,7 +327,7 @@ def do_get_all_status(instrument, instrumentList, schedule):
         if len(test) > 0:
             rtiStatus["data"][instr]["scheduled"] = "YES"
 
-        for entry in drpStatus["data"][instr]:
+        for entry in drpStatus["data"][instr]["data"]:
             rtiStatus["data"][instr]["data"].append(entry)
 
     return rtiStatus
