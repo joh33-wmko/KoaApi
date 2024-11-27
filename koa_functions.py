@@ -411,9 +411,11 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
             p = sp.Popen(cmd, stdout=sp.PIPE)
             out, err = p.communicate()
             p.wait()
+            dtype = "DRP" if "DRP_" in key else "MONITOR"
             temp[instr]["data"].append({"keyword":key, 
                                         "value":out.decode("utf-8").strip(),
-                                        "source":service}
+                                        "source":service,
+                                        "type":dtype}
                                       )
 
     return temp
