@@ -411,7 +411,20 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
             p = sp.Popen(cmd, stdout=sp.PIPE)
             out, err = p.communicate()
             p.wait()
-            dtype = "DRP" if "DRP_" in key else "MONITOR"
+            if "DRP" not in key:
+                dtype = "L0_MONITOR"
+            else:
+                if "_DRP" in key:
+                    dtype = "DRP_MONITOR"
+                elif "DRPL1" in key:
+                    dtype = "L1_DRP"
+                elif "DRPL2" in key:
+                    dtype = "L2_DRP"
+                elif "DRP_" in key:
+                    dtype = "L2_DRP"
+                    if service == "rtiproc":
+                        dtype = "L1_DRP"
+
             temp[instr]["data"].append({"keyword":key, 
                                         "value":out.decode("utf-8").strip(),
                                         "source":service,
