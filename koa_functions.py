@@ -85,9 +85,8 @@ def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     output["message"]    = ""
 
     colVal = (utdate, utdate)
-    query = "select koaid from koa_status where \
-             date(utdatetime)>=%s and date(utdatetime)<=%s and \
-             status='COMPLETE'"
+    query = "select koaid,status,koaimtyp from koa_status where \
+             date(utdatetime)>=%s and date(utdatetime)<=%s"
 
     if instrument != "":
         query = f"{query} and instrument=%s"
@@ -95,17 +94,21 @@ def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
 
     query = f"{query} order by creation_time desc"
 
-    result1 = rti1Db.query(query, colVal)
-    result2 = rti2Db.query(query, colVal)
+    result1  = rti1Db.query(query, colVal)
+    result2  = rti2Db.query(query, colVal)
+    both     = list(result1) + list(result2)
+    complete = [i for i in both if i["status"] == "COMPLETE"]
 
-    num = len(result1) + len(result2)
+    num = len(complete)
 
     output["L0_Data_Ingestions"] = num
+    output["L0_Data_Queued"]     = len(both) - num
     try:
-        koaid = (list(result1) + list(result2))[0]["koaid"]
+        koaid    = complete[0]["koaid"]
+        koaimtyp = complete[0]["koaimtyp"]
+        output["L0_Last_File_Ingested"] = f"{koaid} ({koaimtyp})"
     except:
-        koaid = "none"
-    output["L0_Last_File_Ingested"] = koaid
+        output["L0_Last_File_Ingested"] = "none"
 
     return output
 
@@ -143,28 +146,32 @@ def do_get_num_lev1_files(utdate, instrument, rti1Db, rti2Db):
 
         # query for lev1 koaids
         # return koaids that match the list that have lev2 data
-        query = "select koaid from koa_status where \
-                level=1 and status='COMPLETE' and \
-                koaid in ({}) order by creation_time desc".format(placeholders)
+        query = "select koaid,status from koa_status where \
+                level=1 and koaid in ({}) \
+                order by creation_time desc".format(placeholders)
 
         # query RTI1 and RTI2
-        result1 = rti1Db.query(query, koaids)
-        result2 = rti2Db.query(query, koaids)
-        print(result1)
-        print()
-        print(result2)
+        result1  = rti1Db.query(query, koaids)
+        result2  = rti2Db.query(query, koaids)
+        both     = list(result1) + list(result2)
+        complete = [i for i in both if i["status"] == "COMPLETE"]
 
         # the length of the list of KOAIDS with lev1 data
-        num = len(result1) + len(result2)
+        num = len(complete)
     else:
         # if date is not given return 0 files (to match the functionality of do_get_lev0_files)
         num = 0
 
     output["L1_Data_Ingestions"] = num
-    try:
-        koaid = (list(result1) + list(result2))[0]["koaid"]
-    except:
-        koaid = "none"
+    output["L1_Data_Queued"]     = len(both) - num
+
+    koaid = ""
+    if num > 0:
+        try:
+            koaid = (list(result1) + list(result2))[0]["koaid"]
+        except:
+            koaid = "none"
+
     output["L1_Last_File_Ingested"] = koaid
 
     return output
@@ -204,26 +211,33 @@ def do_get_num_lev2_files(utdate, instrument, rti1Db, rti2Db):
 
         # query for lev2 koaids
         # return koaids that match the list that have lev2 data
-        query = "select koaid from koa_status where \
-                level=2 and status='COMPLETE' and \
-                koaid in ({}) order by creation_time desc".format(placeholders)
+        query = "select koaid,status from koa_status where \
+                level=2 and koaid in ({}) \
+                order by creation_time desc".format(placeholders)
 
         # query RTI1 and RTI2
-        result1 = rti1Db.query(query, koaids)
-        result2 = rti2Db.query(query, koaids)
+        result1  = rti1Db.query(query, koaids)
+        result2  = rti2Db.query(query, koaids)
+        both     = list(result1) + list(result2)
+        complete = [i for i in both if i["status"] == "COMPLETE"]
 
         # the length of the list of KOAIDS with lev2 data
-        num = len(result1) + len(result2)
+        num = len(complete)
 
     else:
         # if date is not given return 0 files 
         num = 0
 
     output["L2_Data_Ingestions"] = num
-    try:
-        koaid = (list(result1) + list(result2))[0]["koaid"]
-    except:
-        koaid = "none"
+    output["L2_Data_Queued"]     = len(both) - num
+
+    koaid = ""
+    if num > 0:
+        try:
+            koaid = (list(result1) + list(result2))[0]["koaid"]
+        except:
+            koaid = "none"
+
     output["L2_Last_File_Ingested"] = koaid
 
     return output
