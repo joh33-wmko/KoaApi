@@ -386,8 +386,18 @@ class Koa:
         if not instrument:
             instrument = request.args.get("instr", None)
 
-        return do_get_all_status(instrument, self.config["telnr"], 
-                                 self.get_schedule())
+        output = do_get_all_status(instrument, self.config["telnr"], 
+                                   self.get_schedule())
+
+        if instrument != None:
+            out = self.get_num_lev0_files()
+            output["data"][instrument]["L0"] = out
+            out = self.get_num_lev1_files()
+            output["data"][instrument]["L1"] = out
+            out = self.get_num_lev2_files()
+            output["data"][instrument]["L2"] = out
+
+        return output
 
 
     def get_drp_status(self):
