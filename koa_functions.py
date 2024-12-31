@@ -60,7 +60,7 @@ def do_check_user_access(user, access):
     return output
 
 
-def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
+def do_get_num_lev0_files(utdate, telnr, instrument, rti1Db, rti2Db):
     """
     Returns the number of lev0 files archived.
 
@@ -85,19 +85,29 @@ def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     output["message"]    = ""
 
     colVal = (utdate, utdate)
-    query = "select koaid,status,koaimtyp from koa_status where \
+    query = "select substring_index(ofname, '/', -1) as ofname,semid,\
+             koaid,level,status,koaimtyp,status_code,utdatetime,\
+             ipac_response_time as archive_time from koa_status where \
              date(utdatetime)>=%s and date(utdatetime)<=%s"
 
     if instrument != "":
+        if "GUIDER" in instrument:
+            instrument = "GUIDER"
         query = f"{query} and instrument=%s"
         colVal = colVal + (instrument,)
 
     query = f"{query} order by creation_time desc"
 
-    result1  = rti1Db.query(query, colVal)
-    result2  = rti2Db.query(query, colVal)
+    result1 = []
+    if telnr != 2:
+        result1  = rti1Db.query(query, colVal)
+    result2 = []
+    if telnr != 1:
+        result2  = rti2Db.query(query, colVal)
     both     = list(result1) + list(result2)
     complete = [i for i in both if i["status"] == "COMPLETE"]
+
+    output["data"] = both
 
     num = len(complete)
 
@@ -113,7 +123,7 @@ def do_get_num_lev0_files(utdate, instrument, rti1Db, rti2Db):
     return output
 
 
-def do_get_num_lev1_files(utdate, instrument, rti1Db, rti2Db):
+def do_get_num_lev1_files(utdate, telnr, instrument, rti1Db, rti2Db):
     """
     Returns the number of lev1 files archived.
 
@@ -139,28 +149,50 @@ def do_get_num_lev1_files(utdate, instrument, rti1Db, rti2Db):
 
     if (utdate is not None):
         # get list of koaid with lev0 data
-        koaids = get_lev0_koaids(utdate, instrument, rti1Db, rti2Db)
+#        koaids = get_lev0_koaids(utdate, telnr, instrument, rti1Db, rti2Db)
 
         # create place holders in in the query string to pass the values from the koaids list 
-        placeholders = ', '.join(['%s'] * len(koaids))
+#        placeholders = ', '.join(['%s'] * len(koaids))
 
         # query for lev1 koaids
         # return koaids that match the list that have lev2 data
-        query = "select koaid,status from koa_status where \
-                level=1 and koaid in ({}) \
-                order by creation_time desc".format(placeholders)
+#        query = "select koaid,status from koa_status where \
+#                level=1 and koaid in ({}) \
+#                order by creation_time desc".format(placeholders)
+        colVal = (utdate, utdate)
+        query = "select substring_index(k2.ofname, '/', -1) as ofname,\
+                 k1.koaid,k1.level,k1.status,k2.semid,k2.koaimtyp,\
+                 k1.status_code,k2.utdatetime,\
+                 k1.ipac_response_time as archive_time \
+                 from koa_status k1 left join koa_status k2 \
+                 on k1.koaid=k2.koaid where k1.level=1 and k2.level=0 and \
+                 date(k2.utdatetime)>=%s and date(k2.utdatetime)<=%s"
+
+        if instrument != "":
+            query = f"{query} and k2.instrument=%s"
+            colVal = colVal + (instrument,)
+
+        query = f"{query} order by k2.utdatetime desc"
 
         # query RTI1 and RTI2
-        result1  = rti1Db.query(query, koaids)
-        result2  = rti2Db.query(query, koaids)
+        result1 = []
+        if telnr != 2:
+            result1  = rti1Db.query(query, colVal) #koaids)
+        result2 = []
+        if telnr != 1:
+            result2  = rti2Db.query(query, colVal) #koaids)
         both     = list(result1) + list(result2)
         complete = [i for i in both if i["status"] == "COMPLETE"]
+
+        output["data"] = both
 
         # the length of the list of KOAIDS with lev1 data
         num = len(complete)
     else:
         # if date is not given return 0 files (to match the functionality of do_get_lev0_files)
         num = 0
+        output["data"] = []
+
 
     output["L1_Data_Ingestions"] = num
     output["L1_Data_Queued"]     = len(both) - num
@@ -177,7 +209,7 @@ def do_get_num_lev1_files(utdate, instrument, rti1Db, rti2Db):
     return output
 
 
-def do_get_num_lev2_files(utdate, instrument, rti1Db, rti2Db):
+def do_get_num_lev2_files(utdate, telnr, instrument, rti1Db, rti2Db):
     """
     Returns the number of lev2 files archived.
 
@@ -204,22 +236,42 @@ def do_get_num_lev2_files(utdate, instrument, rti1Db, rti2Db):
     if (utdate is not None):
 
         # get list of koaid with lev0 data
-        koaids = get_lev0_koaids(utdate, instrument, rti1Db, rti2Db)
+#        koaids = get_lev0_koaids(utdate, telnr, instrument, rti1Db, rti2Db)
 
         # create place holders in in the query string to pass the values from the koaids list 
-        placeholders = ', '.join(['%s'] * len(koaids))
+#        placeholders = ', '.join(['%s'] * len(koaids))
 
         # query for lev2 koaids
         # return koaids that match the list that have lev2 data
-        query = "select koaid,status from koa_status where \
-                level=2 and koaid in ({}) \
-                order by creation_time desc".format(placeholders)
+#        query = "select koaid,status,status_code from koa_status where \
+#                level=2 and koaid in ({}) \
+#                order by creation_time desc".format(placeholders)
+        colVal = (utdate, utdate)
+        query = "select substring_index(k2.ofname, '/', -1) as ofname,\
+                 k1.koaid,k1.level,k1.status,k2.semid,k2.koaimtyp,\
+                 k1.status_code,k2.utdatetime,\
+                 k1.ipac_response_time as archive_time \
+                 from koa_status k1 left join koa_status k2 \
+                 on k1.koaid=k2.koaid where k1.level=2 and k2.level=0 and \
+                 date(k2.utdatetime)>=%s and date(k2.utdatetime)<=%s"
+
+        if instrument != "":
+            query = f"{query} and k2.instrument=%s"
+            colVal = colVal + (instrument,)
+
+        query = f"{query} order by k2.utdatetime desc"
 
         # query RTI1 and RTI2
-        result1  = rti1Db.query(query, koaids)
-        result2  = rti2Db.query(query, koaids)
+        result1 = []
+        if telnr != 2:
+            result1  = rti1Db.query(query, colVal) #koaids)
+        result2 = []
+        if telnr != 1:
+            result2  = rti2Db.query(query, colVal) #koaids)
         both     = list(result1) + list(result2)
         complete = [i for i in both if i["status"] == "COMPLETE"]
+
+        output["data"] = both
 
         # the length of the list of KOAIDS with lev2 data
         num = len(complete)
@@ -227,6 +279,7 @@ def do_get_num_lev2_files(utdate, instrument, rti1Db, rti2Db):
     else:
         # if date is not given return 0 files 
         num = 0
+        output["data"] = []
 
     output["L2_Data_Ingestions"] = num
     output["L2_Data_Queued"]     = len(both) - num
@@ -243,7 +296,7 @@ def do_get_num_lev2_files(utdate, instrument, rti1Db, rti2Db):
     return output
 
 
-def get_lev0_koaids(utdate, instrument, rti1Db, rti2Db):
+def get_lev0_koaids(utdate, telnr, instrument, rti1Db, rti2Db):
     """ 
     Returns a list of all KOAIDS with lev0 files.
     
@@ -275,8 +328,12 @@ def get_lev0_koaids(utdate, instrument, rti1Db, rti2Db):
         colVal = colVal + (instrument,)
 
     # query RTI1 and RTI2
-    result1 = rti1Db.query(query, colVal)
-    result2 = rti2Db.query(query, colVal)
+    result1 = []
+    if telnr != 2:
+        result1 = rti1Db.query(query, colVal)
+    result2 = []
+    if telnr != 1:
+        result2 = rti2Db.query(query, colVal)
 
     # extracting koaids from lev0 data
     koaids = [item['koaid'] for item in result1] + [item['koaid'] for item in result2]
@@ -359,8 +416,9 @@ def do_get_all_status(instrument, instrumentList, schedule):
 
     combined = rtiStatus
     for instr in drpStatus["data"]:
-        test = [i for i in schedule if instr in i["Instrument"]]
-        if len(test) > 0:
+        instrCheck = "NIRSP" if instr.startswith("NIRSP") else instr
+        test = [i for i in schedule if instrCheck in i["Instrument"]]
+        if len(test) > 0 or "GUIDER" in instr:
             rtiStatus["data"][instr]["scheduled"] = "YES"
 
         for entry in drpStatus["data"][instr]["data"]:
@@ -434,6 +492,17 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
     :rtype: list
     """
 
+    # Retrieve all keyword values and store in a dictionary
+    cmd = ["/kroot/rel/default/bin/show", "-terse", "-s", service]
+    cmd.extend(keywords)
+    p = sp.Popen(cmd, stdout=sp.PIPE)
+    out, err = p.communicate()
+    p.wait()
+    out = out.decode("utf-8").split()
+    values = {}
+    for num, key in enumerate(keywords):
+        values[key] = out[num].strip()
+
     temp = {}
     for instr in instrumentList:
         if instrument and instr != instrument:
@@ -443,10 +512,9 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
         keys = [i for i in keywords if instr in i]
 
         for key in keys:
-            cmd = ["/kroot/rel/default/bin/show", "-terse", "-s", service, key]
-            p = sp.Popen(cmd, stdout=sp.PIPE)
-            out, err = p.communicate()
-            p.wait()
+            if "DATABASE" in key:
+                continue
+
             if "DRP" not in key:
                 dtype = "L0_MONITOR"
             else:
@@ -462,7 +530,7 @@ def get_keyword_values(service, keywords, instrument, instrumentList):
                         dtype = "L1_DRP"
 
             temp[instr]["data"].append({"keyword":key, 
-                                        "value":out.decode("utf-8").strip(),
+                                        "value":values[key],
                                         "source":service,
                                         "type":dtype}
                                       )

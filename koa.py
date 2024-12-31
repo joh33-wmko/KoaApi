@@ -161,7 +161,7 @@ class Koa:
         if instrument != "" and instrument in self.config["telnr"].keys():
             telNr = self.config["telnr"][instrument]
 
-        return do_get_num_lev0_files(utdate, instrument, self.rti1Db, self.rti2Db)
+        return do_get_num_lev0_files(utdate, telNr, instrument, self.rti1Db, self.rti2Db)
 
     
     def get_num_lev1_files(self):
@@ -191,7 +191,7 @@ class Koa:
         if instrument != "" and instrument in self.config["telnr"].keys():
             telNr = self.config["telnr"][instrument]
 
-        return do_get_num_lev1_files(utdate, instrument, self.rti1Db, self.rti2Db)
+        return do_get_num_lev1_files(utdate, telNr, instrument, self.rti1Db, self.rti2Db)
 
 
     def get_num_lev2_files(self):
@@ -221,7 +221,7 @@ class Koa:
         if instrument != "" and instrument in self.config["telnr"].keys():
             telNr = self.config["telnr"][instrument]
 
-        return do_get_num_lev2_files(utdate, instrument, self.rti1Db, self.rti2Db)
+        return do_get_num_lev2_files(utdate, telNr, instrument, self.rti1Db, self.rti2Db)
 
 
     def get_num_keyword_files_drp(self):
