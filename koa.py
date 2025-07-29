@@ -69,14 +69,6 @@ class Koa:
             self.rti1Db.close()
             return
 
-        if classCall == "tpx_status":
-            self.koa5Db = db_conn.db_conn("config.live.ini", "koa5")
-            if self.koa5Db.error:
-                self.output[0]["message"] = self.koa5Db.error
-                self.rti1Db.close()
-                self.rti2Db.close()
-                return
-            
         # Execute the specified route
         call = getattr(self, classCall)
         self.output = call()
@@ -448,10 +440,11 @@ class Koa:
         return do_get_monitor_status(instrument, self.config["telnr"],
                                      self.get_schedule())
 
-# TEMPORARY UNTIL KOA5 RETIREMENT
+
     def tpx_status(self):
         """
         Update status for weather and HIRES DRP ingestions.
+        Database table on vm-k1koarti.
 
         :param request.args: Input request arguments
         :return: dictionary with instrument list and monitor status
@@ -463,8 +456,7 @@ class Koa:
         utdate = request.args.get("date", None)
         status = request.args.get("status", None)
 
-        return do_tpx_status(self.koa5Db, instrument, utdate, statusType, status)
-#
+        return do_tpx_status(self.rti1Db, instrument, utdate, statusType, status)
 
 #---------------------------------------
 
@@ -531,11 +523,9 @@ def swagger():
     with open(koa_api_path, "r") as f:
         return jsonify(yaml.safe_load(f))
 
-# TEMPORARY ROUTE UNTIL KOA5 RETIREMENT
 @app.route("/koa/tpxStatus", methods=["GET"])
 def tpx_status():
     return jsonify(do_api_call("tpx_status"))
-#
 
 #---------------------------------------
 
