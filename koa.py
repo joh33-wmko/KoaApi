@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request, make_response
+from flask_swagger_ui import get_swaggerui_blueprint
 import datetime as dt
 import json
 from koa_functions import *
@@ -158,10 +159,14 @@ class Koa:
             utdate = dt.datetime.utcnow().strftime("%Y%m%d")
         instrument = request.args.get("instrument", "").upper()
         
-        if instrument != "" and instrument in self.config["telnr"].keys():
-            telNr = self.config["telnr"][instrument]
+        keywords = []
+        if instrument != "":
+            if instrument in self.config["telnr"].keys():
+                telNr = self.config["telnr"][instrument]
+            if instrument in self.config.keys():
+                keywords = self.config[instrument]
 
-        return do_get_num_lev0_files(utdate, telNr, instrument, self.rti1Db, self.rti2Db)
+        return do_get_num_lev0_files(utdate, telNr, instrument, keywords, self.rti1Db, self.rti2Db)
 
     
     def get_num_lev1_files(self):
@@ -495,6 +500,12 @@ def get_drp_status():
 def get_monitor_status():
     return jsonify(do_api_call("get_monitor_status"))
 
+@app.route("/koa/swagger.json", methods=["GET"])
+def swagger():
+    koa_api_path = "./koa_api.yaml"
+    with open(koa_api_path, "r") as f:
+        return jsonify(yaml.safe_load(f))
+
 #---------------------------------------
 
 if __name__ == "__main__":
@@ -515,6 +526,17 @@ if __name__ == "__main__":
     host  = gethostname()
     port  = config[api]["port"]
     debug = config[api]["debug"]
+
+    # Configure Swagger UI
+    SWAGGER_URL = f"/{api}/swagger"
+#    API_URL = f"/{api}/swagger/{api}_api.yaml"
+    API_URL = f"{api}_api.yaml"
+    swaggerui_blueprint = get_swaggerui_blueprint(
+        SWAGGER_URL,
+        API_URL,
+        config={"app_name":"KOA_API"}
+    )
+    app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
     # Start the Flask server
     app.run(host=host, port=port, debug=debug)
