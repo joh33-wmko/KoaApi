@@ -2,6 +2,49 @@ import datetime as dt
 import requests
 import subprocess as sp
 
+def do_tpx_status(koa5Db, instrument=None, utdate=None, 
+                  statusType=None, status=None)
+    
+        if not instrument or not statusType or not utdate or not status:
+            return {"status":"UNSUCCESSFUL", "message":"Missing parameters"}
+        
+        if not(is_valid_date(utdate)):
+            message = "DATE IS WRONG FORMAT: YYYY-MMM-DD"
+            return {"message": message, "status": "UNSUCCESSFUL"}
+
+        if statusType not in ["weather", "lev1"]:
+            return {"status":"UNSUCCESSFUL", "message":"Invalid status type"}
+        
+        if instrument not in ["HIRES", "weather"]:
+            return {"status":"UNSUCCESSFUL", "message":"Invalid instrument"}
+        
+        if status not in ["DONE", "ERROR"]:
+            return {"status":"UNSUCCESSFUL", "message":"Invalid status"}
+        
+        output = {}
+        output["status"]     = "SUCCESS"
+        output["instr"]      = instrument
+        output["utdate"]     = utdate
+        output["statusType"] = statusType
+        output["status"]     = status
+        output["message"]    = ""
+
+        if instrument == "HIRES":
+            ingestTime = dt.now(dt.timezone.utc).strftime("%Y%m%d %H:%M")
+            query = "update koatpx set lev1_stat=%s, lev1_time=%s where utdate=%s and instr=%s"
+            colVal = (status, ingestTime, utdate, instrument, )
+        elif instrument == "weather":
+            ingestTime = dt.now(dt.timezone.utc).strftime("%Y%m%d %H:%M:%S")
+            query = "update koawx set wx_complete=%s where utdate=%s"
+            colVal = (ingestTime, utdate, )
+
+        print(query)
+        print(colVal)
+        #koa5Db.query(query, colVal)
+
+        return output
+
+
 def do_check_access(semid, access):
     """
     """
