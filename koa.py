@@ -9,6 +9,7 @@ import requests
 from socket import gethostname
 import yaml
 from pathlib import *
+import common
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -68,6 +69,10 @@ class Koa:
             self.output[0]["message"] = self.rti2Db.error
             self.rti1Db.close()
             return
+        
+        # Connect to Apis
+        self.proposalsApi = self.config["api"]["proposals"] 
+        self.hash = self.config["kpf-cc"]["hash"]
 
         # Execute the specified route
         call = getattr(self, classCall)
@@ -457,6 +462,17 @@ class Koa:
         status = request.args.get("status", None)
 
         return do_tpx_status(self.rti1Db, instrument, utdate, statusType, status)
+    
+    def get_kpf_cc_prog_ids(self):
+
+        semester = request.args.get("semester", None)
+        valid_semester = common.verify_semester(semester)
+
+        if semester is None or not valid_semester[0]:
+            return {"message": valid_semester[2]}
+        
+        return do_get_kpf_cc_prog_ids(semester, self.proposalsApi, self.hash)
+
 
 #---------------------------------------
 
@@ -526,6 +542,11 @@ def swagger():
 @app.route("/koa/tpxStatus", methods=["GET"])
 def tpx_status():
     return jsonify(do_api_call("tpx_status"))
+
+
+@app.route("/koa/getKpfCcProgIds", methods=["GET"])
+def get_kpf_cc_prog_ids():
+    return jsonify(do_api_call("get_kpf_cc_prog_ids"))
 
 #---------------------------------------
 

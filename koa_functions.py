@@ -612,3 +612,44 @@ def get_keyword_list(service, searchString=[]):
         keywords = [i for i in keywords if key in i]
 
     return keywords
+
+
+def do_get_kpf_cc_prog_ids(semester, proposalsApi, hash):
+    """
+    Returns a list of KPF-CC program IDs for a given semester.
+
+    :param semester: The semester (YYYY[A,B])
+    :type semester: str
+    :param proposalsApi: The proposals API URL
+    :type proposalsApi: str
+    :param hash: authentication hash for kpc-cc routes
+    :type hash: str
+    :return: dict with progids
+    :rtype: dict
+    """
+
+    output = {}
+    output["status"]     = "SUCCESS"
+    output["semester"]   = semester
+    output["message"]    = ""
+
+    params = {}
+    params["semester"] = semester
+    params["hash"]     = hash
+
+    url  = proposalsApi + '/getKPFObservingBlock'
+
+    response = requests.get(url, params=params)
+
+    if response.status_code != 200:
+        output["status"]  = "ERROR"
+        output["message"] = f"Bad return from proposals API: {response.status_code}"
+        return output
+    
+    obs = response.json()
+
+    # only need to return progids
+    prog_ids = [p["progid"] for p in obs if "progid" in p]
+    output["progids"] = list(set(prog_ids)) # unique only
+    return output
+
