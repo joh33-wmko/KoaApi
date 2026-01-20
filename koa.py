@@ -464,6 +464,12 @@ class Koa:
         return do_tpx_status(self.rti1Db, instrument, utdate, statusType, status)
     
     def get_kpf_cc_prog_ids(self):
+        """
+        Return a list of KPF-CC progids for a given semester.
+
+        :return: dictionary with list of progids and status
+        :rtype: dict
+        """
 
         semester = request.args.get("semester", None)
         valid_semester = common.verify_semester(semester)
