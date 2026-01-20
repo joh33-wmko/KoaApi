@@ -468,8 +468,10 @@ class Koa:
         semester = request.args.get("semester", None)
         valid_semester = common.verify_semester(semester)
 
-        if semester is None or not valid_semester[0]:
-            return {"message": valid_semester[2]}
+        if semester is None :
+            return {"status": "ERROR", "message": "semester parameter is required"}
+        if not valid_semester[0]:
+            return {"status": "ERROR", "message": valid_semester[2]}
         
         return do_get_kpf_cc_prog_ids(semester, self.proposalsApi, self.hash)
 
