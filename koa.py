@@ -71,8 +71,7 @@ class Koa:
             return
         
         # Connect to Apis
-        self.proposalsApi = self.config["api"]["proposals"] 
-        self.hash = self.config["kpf-cc"]["hash"]
+        self.scheduleApi = self.config["api"]["sched"] 
 
         # Execute the specified route
         call = getattr(self, classCall)
@@ -463,7 +462,7 @@ class Koa:
 
         return do_tpx_status(self.rti1Db, instrument, utdate, statusType, status)
     
-    def get_kpf_cc_prog_ids(self):
+    def get_kpf_cc_semids(self):
         """
         Return a list of KPF-CC progids for a given semester.
 
@@ -477,9 +476,9 @@ class Koa:
         if semester is None :
             return {"status": "ERROR", "message": "semester parameter is required"}
         if not valid_semester[0]:
-            return {"status": "ERROR", "message": valid_semester[2]}
+            return {"status": "ERROR", "message": "invalid semester (must be YYYY[A,B])"}
         
-        return do_get_kpf_cc_prog_ids(semester, self.proposalsApi, self.hash)
+        return do_get_kpf_cc_semids(semester, self.scheduleApi)
 
 
 #---------------------------------------
@@ -552,9 +551,9 @@ def tpx_status():
     return jsonify(do_api_call("tpx_status"))
 
 
-@app.route("/koa/getKpfCcProgIds", methods=["GET"])
+@app.route("/koa/getKpfCcSemids", methods=["GET"])
 def get_kpf_cc_prog_ids():
-    return jsonify(do_api_call("get_kpf_cc_prog_ids"))
+    return jsonify(do_api_call("get_kpf_cc_semids"))
 
 #---------------------------------------
 

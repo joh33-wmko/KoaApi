@@ -614,17 +614,15 @@ def get_keyword_list(service, searchString=[]):
     return keywords
 
 
-def do_get_kpf_cc_prog_ids(semester, proposalsApi, hash):
+def do_get_kpf_cc_semids(semester, scheduleApi):
     """
-    Returns a list of KPF-CC program IDs for a given semester.
+    Returns a list of KPF-CC semids for a given semester.
 
     :param semester: The semester (YYYY[A,B])
     :type semester: str
-    :param proposalsApi: The proposals API URL
+    :param proposalsApi: The schedule API URL
     :type proposalsApi: str
-    :param hash: authentication hash for kpc-cc routes
-    :type hash: str
-    :return: dict with progids
+    :return: dict with semids
     :rtype: dict
     """
 
@@ -635,21 +633,23 @@ def do_get_kpf_cc_prog_ids(semester, proposalsApi, hash):
 
     params = {}
     params["semester"] = semester
-    params["hash"]     = hash
+    params["instrument"] = "KPF-CC"
 
-    url  = proposalsApi + '/getKPFObservingBlock'
+    url  = scheduleApi + '/getScheduleBySemester'
 
     response = requests.get(url, params=params)
 
     if response.status_code != 200:
         output["status"]  = "ERROR"
-        output["message"] = f"Bad return from proposals API: {response.status_code}"
+        output["message"] = f"Bad return from schedule API: {response.status_code}"
         return output
     
     obs = response.json()
 
     # only need to return progids
-    prog_ids = [p["progid"] for p in obs if "progid" in p]
-    output["progids"] = list(set(prog_ids)) # unique only
+    prog_ids = [p["ProjCode"] for p in obs if "ProjCode" in p]
+    unique_prog_ids = list(set(prog_ids)) # unique only
+
+    output["semids"] = [semester + "_" + p for p in unique_prog_ids]
     return output
 
