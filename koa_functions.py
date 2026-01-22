@@ -612,3 +612,44 @@ def get_keyword_list(service, searchString=[]):
         keywords = [i for i in keywords if key in i]
 
     return keywords
+
+
+def do_get_kpf_cc_semids(semester, scheduleApi):
+    """
+    Returns a list of KPF-CC semids for a given semester.
+
+    :param semester: The semester (YYYY[A,B])
+    :type semester: str
+    :param proposalsApi: The schedule API URL
+    :type proposalsApi: str
+    :return: dict with semids
+    :rtype: dict
+    """
+
+    output = {}
+    output["status"]     = "SUCCESS"
+    output["semester"]   = semester
+    output["message"]    = ""
+
+    params = {}
+    params["semester"] = semester
+    params["instrument"] = "KPF-CC"
+
+    url  = scheduleApi + '/getScheduleBySemester'
+
+    response = requests.get(url, params=params)
+
+    if response.status_code != 200:
+        output["status"]  = "ERROR"
+        output["message"] = f"Bad return from schedule API: {response.status_code}"
+        return output
+    
+    obs = response.json()
+
+    # only need to return progids
+    prog_ids = [p["ProjCode"] for p in obs if "ProjCode" in p]
+    unique_prog_ids = list(set(prog_ids)) # unique only
+
+    output["semids"] = [semester + "_" + p for p in unique_prog_ids]
+    return output
+
